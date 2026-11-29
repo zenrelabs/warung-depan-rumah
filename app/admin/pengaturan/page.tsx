@@ -353,6 +353,22 @@ export default function PengaturanPage() {
         </section>
       )}
 
+      {/* AKUN KASIR - KHUSUS SUPER */}
+      {isSuper && (
+        <section className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6">
+          <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Akun Kasir</h2>
+          <p className="text-sm text-[var(--walnut-soft)]">
+            Buat akun kasir, ganti password, atau nonaktifkan akun.
+          </p>
+          <Link
+            href="/admin/kasir"
+            className="inline-block rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)]"
+          >
+            Kelola Kasir
+          </Link>
+        </section>
+      )}
+
       {/* PENGGAJIAN - KHUSUS SUPER */}
       <section className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6">
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Penggajian</h2>
