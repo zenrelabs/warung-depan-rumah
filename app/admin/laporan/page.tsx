@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getMyProfile, getOrders, getExpenses, addExpense, getMenu } from "@/lib/queries";
+import RingkasanPembayaran from "@/components/RingkasanPembayaran";
 import type { AdminProfile, Order, Expense, MenuItem } from "@/lib/types";
 
 function formatRupiah(n: number) {
@@ -248,6 +249,22 @@ export default function LaporanPage() {
     hasPrevMonthData && omsetPrevMonth > 0
       ? Math.round(((omsetSelectedMonth - omsetPrevMonth) / omsetPrevMonth) * 100)
       : null;
+  const ordersHariIniAll = useMemo(
+    () => orders.filter((o) => isSameDay(o.created_at, now)),
+    [orders, now]
+  );
+  const ordersKemarinAll = useMemo(
+    () => orders.filter((o) => isSameDay(o.created_at, daysAgo(1))),
+    [orders, now]
+  );
+  const ordersBulanIniAll = useMemo(
+    () => orders.filter((o) => isSameMonth(o.created_at, now)),
+    [orders, now]
+  );
+  const ordersSelectedMonthAll = useMemo(
+    () => orders.filter((o) => isSameMonth(o.created_at, selectedMonth)),
+    [orders, selectedMonth]
+  );
   async function handleAddExpense() {
     const nominalNum = Number(expNominal);
     if (!expKategori.trim() || !nominalNum || nominalNum <= 0) {
@@ -333,6 +350,14 @@ export default function LaporanPage() {
               <p className="text-2xl font-bold font-mono text-[var(--forest)]">{jumlahTransaksi}</p>
             </div>
           </section>
+
+          <RingkasanPembayaran
+            periods={[
+              { key: "hari", label: "Hari Ini", orders: ordersHariIniAll },
+              { key: "kemarin", label: "Kemarin", orders: ordersKemarinAll },
+              { key: "bulan", label: "Bulan Ini", orders: ordersBulanIniAll },
+            ]}
+          />
 
           <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
             <div className="flex items-center justify-between">
@@ -547,6 +572,12 @@ export default function LaporanPage() {
               <span className="font-mono">{formatRupiah(labaBersihSelectedMonth)}</span>
             </div>
           </section>
+
+          <RingkasanPembayaran
+            periods={[
+              { key: "bulan", label: monthLabel(selectedMonth), orders: ordersSelectedMonthAll },
+            ]}
+          />
 
           <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
             <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Menu Terlaris — {monthLabel(selectedMonth)}</h2>

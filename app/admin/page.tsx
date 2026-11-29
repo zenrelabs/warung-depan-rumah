@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getMyProfile, getOrders, getMenu } from "@/lib/queries";
 import AbsenCard from "@/components/AbsenCard";
+import RingkasanPembayaran from "@/components/RingkasanPembayaran";
 import type { AdminProfile, Order, MenuItem } from "@/lib/types";
 
 function isSameLocalDay(isoString: string, ref: Date) {
@@ -12,6 +13,11 @@ function isSameLocalDay(isoString: string, ref: Date) {
     d.getMonth() === ref.getMonth() &&
     d.getDate() === ref.getDate()
   );
+}
+
+function isSameLocalMonth(isoString: string, ref: Date) {
+  const d = new Date(isoString);
+  return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
 }
 
 function formatRupiah(n: number) {
@@ -58,6 +64,14 @@ export default function AdminDashboardPage() {
     [orders]
   );
   const recentOrders = useMemo(() => orders.slice(0, 5), [orders]);
+  const ordersHariIni = useMemo(
+    () => orders.filter((o) => isSameLocalDay(o.created_at, today)),
+    [orders, today]
+  );
+  const ordersBulanIni = useMemo(
+    () => orders.filter((o) => isSameLocalMonth(o.created_at, today)),
+    [orders, today]
+  );
 
   const totalRevenue = useMemo(() => {
     return orders.filter((o) => o.paid && o.status !== "Dibatalkan").reduce((sum, o) => sum + o.total, 0);
@@ -152,6 +166,13 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </section>
+
+      <RingkasanPembayaran
+        periods={[
+          { key: "hari", label: "Hari Ini", orders: ordersHariIni },
+          { key: "bulan", label: "Bulan Ini", orders: ordersBulanIni },
+        ]}
+      />
 
       {/* MENU TERLARIS */}
       <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
