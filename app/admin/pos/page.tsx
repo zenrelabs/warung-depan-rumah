@@ -9,11 +9,11 @@ function rupiah(n: number) {
   return "Rp" + Math.round(n || 0).toLocaleString("id-ID");
 }
 
-function MinusIcon() {
+function MinusIcon({ size = 14 }: { size?: number }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -21,17 +21,18 @@ function MinusIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      className="shrink-0"
     >
       <path d="M5 12h14" />
     </svg>
   );
 }
 
-function PlusIcon() {
+function PlusIcon({ size = 14 }: { size?: number }) {
   return (
     <svg
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -39,6 +40,7 @@ function PlusIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      className="shrink-0"
     >
       <path d="M12 5v14" />
       <path d="M5 12h14" />
@@ -198,9 +200,9 @@ export default function AdminPosPage() {
                         type="button"
                         onClick={() => changeQty(c.id, -1)}
                         aria-label={`Kurangi ${c.m.nama}`}
-                        className="w-9 h-9 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] flex items-center justify-center"
+                        className="w-8 h-8 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] flex items-center justify-center"
                       >
-                        <MinusIcon />
+                        <MinusIcon size={14} />
                       </button>
                       <span className="font-mono text-sm font-semibold w-6 text-center">
                         {c.qty}
@@ -210,9 +212,9 @@ export default function AdminPosPage() {
                         disabled={c.m.stok !== null && c.qty >= c.m.stok}
                         onClick={() => changeQty(c.id, 1)}
                         aria-label={`Tambah ${c.m.nama}`}
-                        className="w-9 h-9 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] flex items-center justify-center disabled:opacity-40"
+                        className="w-8 h-8 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] flex items-center justify-center disabled:opacity-40"
                       >
-                        <PlusIcon />
+                        <PlusIcon size={14} />
                       </button>
                     </div>
                     <span className="font-mono text-sm font-semibold text-[var(--walnut)] min-w-[72px] text-right">
@@ -452,20 +454,20 @@ export default function AdminPosPage() {
                         </div>
                       )}
                     </div>
-                    <div className="p-3 flex flex-col gap-2 flex-1">
+                    <div className="p-3 flex flex-col gap-2 flex-1 min-w-0">
                       <span className="text-[10px] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
                         {m.kategori}
                       </span>
                       <div className="text-sm font-semibold text-[var(--walnut)] leading-snug line-clamp-2">
                         {m.nama}
                       </div>
-                      <div className="mt-auto flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-bold text-[var(--forest-dark)]">
+                      <div className="mt-auto flex flex-col gap-2">
+                        <span className="font-mono text-sm font-bold text-[var(--forest-dark)] truncate">
                           {rupiah(m.harga)}
                         </span>
                         {!soldout &&
                           (inCart ? (
-                            <div className="flex items-center gap-1 rounded-full bg-[var(--forest-tint)] p-1">
+                            <div className="flex w-full items-center justify-between rounded-full bg-[var(--forest-tint)] p-0.5">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -473,11 +475,11 @@ export default function AdminPosPage() {
                                   changeQty(m.id, -1);
                                 }}
                                 aria-label={`Kurangi ${m.nama}`}
-                                className="w-8 h-8 rounded-full bg-[var(--forest)] text-white flex items-center justify-center"
+                                className="w-7 h-7 rounded-full bg-[var(--forest)] text-white flex items-center justify-center"
                               >
-                                <MinusIcon />
+                                <MinusIcon size={14} />
                               </button>
-                              <span className="font-mono text-sm font-semibold w-6 text-center">
+                              <span className="font-mono text-sm font-semibold text-center min-w-[1.5rem]">
                                 {inCart.qty}
                               </span>
                               <button
@@ -488,18 +490,20 @@ export default function AdminPosPage() {
                                   changeQty(m.id, 1);
                                 }}
                                 aria-label={`Tambah ${m.nama}`}
-                                className="w-8 h-8 rounded-full bg-[var(--forest)] text-white flex items-center justify-center disabled:opacity-40"
+                                className="w-7 h-7 rounded-full bg-[var(--forest)] text-white flex items-center justify-center disabled:opacity-40"
                               >
-                                <PlusIcon />
+                                <PlusIcon size={14} />
                               </button>
                             </div>
                           ) : (
-                            <span
-                              aria-hidden="true"
-                              className="w-9 h-9 rounded-full bg-[var(--rust)] text-white flex items-center justify-center shrink-0"
-                            >
-                              <PlusIcon />
-                            </span>
+                            <div className="flex justify-end">
+                              <span
+                                aria-hidden="true"
+                                className="w-8 h-8 rounded-full bg-[var(--rust)] text-white flex items-center justify-center shrink-0"
+                              >
+                                <PlusIcon size={16} />
+                              </span>
+                            </div>
                           ))}
                       </div>
                     </div>
