@@ -1,5 +1,5 @@
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
-import type { MenuItem, Order, Settings, Expense, Salary, AdminProfile } from "@/lib/types";
+import type { MenuItem, Order, Settings, Expense, Salary, AdminProfile, Absensi } from "@/lib/types";
 
 /* ============ SETTINGS ============ */
 export async function getSettings(): Promise<Settings> {
@@ -504,4 +504,115 @@ export async function deleteOrder(id: number) {
   const supabase = createBrowserClient();
   const { error } = await supabase.from("orders").delete().eq("id", id);
   if (error) throw error;
+}
+
+/* ============ ABSENSI ============ */
+export function tanggalHariIniWITA(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Makassar" });
+}
+
+export function formatJamWITA(iso: string): string {
+  return new Date(iso)
+    .toLocaleTimeString("id-ID", {
+      timeZone: "Asia/Makassar",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      hourCycle: "h23",
+    })
+    .replace(".", ":");
+}
+
+export function isTerlambat(jamMasukIso: string, jamMulai: string, toleransiMenit: string): boolean {
+  const match = /^(\d{2}):(\d{2})$/.exec(jamMulai.trim());
+  if (!match) return false;
+  const startHour = Number(match[1]);
+  const startMin = Number(match[2]);
+  if (startHour > 23 || startMin > 59) return false;
+
+  const d = new Date(jamMasukIso);
+  if (Number.isNaN(d.getTime())) return false;
+
+  const parsedTol = toleransiMenit.trim() === "" ? 0 : Number(toleransiMenit);
+  const toleransi = Number.isFinite(parsedTol) ? parsedTol : 0;
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Makassar",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const hh = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  const mm = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+
+  return hh * 60 + mm > startHour * 60 + startMin + toleransi;
+}
+
+export async function getAbsensiHariIni(): Promise<Absensi | null> {
+  const supabase = createBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("absensi")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("tanggal", tanggalHariIniWITA())
+    .maybeSingle();
+  if (error) throw error;
+  return (data as Absensi) ?? null;
+}
+
+export async function getRiwayatAbsensiSaya(limit = 7): Promise<Absensi[]> {
+  const supabase = createBrowserClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("absensi")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("tanggal", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data as Absensi[]) || [];
+}
+
+export async function absenMasuk(): Promise<Absensi> {
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase.rpc("absen_masuk");
+  if (error) throw error;
+  return data as Absensi;
+}
+
+export async function absenPulang(): Promise<Absensi> {
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase.rpc("absen_pulang");
+  if (error) throw error;
+  return data as Absensi;
+}
+
+export async function getAbsensiRentang(dari: string, sampai: string): Promise<Absensi[]> {
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase
+    .from("absensi")
+    .select("*")
+    .gte("tanggal", dari)
+    .lte("tanggal", sampai)
+    .order("tanggal", { ascending: false })
+    .order("jam_masuk", { ascending: true });
+  if (error) throw error;
+  return (data as Absensi[]) || [];
+}
+
+export async function getDaftarStaf(): Promise<{ id: string; nama: string; role: string }[]> {
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase
+    .from("admin_profiles")
+    .select("id, nama, role")
+    .order("nama", { ascending: true });
+  if (error) throw error;
+  return (data as { id: string; nama: string; role: string }[]) || [];
 }

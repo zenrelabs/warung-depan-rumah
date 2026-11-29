@@ -69,4 +69,16 @@ export type Settings = {
   StoreLogoUrl?: string;
   ThemeColor?: string;
   AllowOrderOutsideHours?: string;
+  AbsenHariKerja?: string;
+  AbsenJamMulai?: string;
+  AbsenToleransiMenit?: string;
+};
+
+export type Absensi = {
+  id: number;
+  user_id: string;
+  tanggal: string;
+  jam_masuk: string;
+  jam_pulang: string | null;
+  catatan: string | null;
 };

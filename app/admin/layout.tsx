@@ -52,15 +52,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => window.removeEventListener("orders-updated", refreshPendingCount);
   }, [isLoginPage]);
 
-  const isKasirForbidden =
-    profile?.role === "kasir" &&
-    (pathname.startsWith("/admin/laporan") || pathname.startsWith("/admin/pengaturan"));
+  const isForbidden =
+    (profile?.role === "kasir" &&
+      (pathname.startsWith("/admin/laporan") ||
+        pathname.startsWith("/admin/pengaturan") ||
+        pathname.startsWith("/admin/absensi"))) ||
+    (profile?.role === "admin" && pathname.startsWith("/admin/absensi"));
 
   useEffect(() => {
-    if (isKasirForbidden) {
+    if (isForbidden) {
       router.replace("/admin");
     }
-  }, [isKasirForbidden, router]);
+  }, [isForbidden, router]);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -79,7 +82,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   if (!profile) return null;
-  if (isKasirForbidden) return null;
+  if (isForbidden) return null;
 
   const isSuper = profile.role === "super";
   const isKasir = profile.role === "kasir";
