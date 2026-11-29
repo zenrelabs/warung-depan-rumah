@@ -40,7 +40,7 @@ export type Order = {
 export type AdminProfile = {
   id: string;
   nama: string;
-  role: "admin" | "super";
+  role: "admin" | "super" | "kasir";
   created_at: string;
 };
 

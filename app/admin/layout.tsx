@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { getMyProfile, getSettings, getOrders } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/client";
 import type { AdminProfile } from "@/lib/types";
 
 const NAV_ITEMS = [
@@ -51,6 +52,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => window.removeEventListener("orders-updated", refreshPendingCount);
   }, [isLoginPage]);
 
+  const isKasirForbidden =
+    profile?.role === "kasir" &&
+    (pathname.startsWith("/admin/laporan") || pathname.startsWith("/admin/pengaturan"));
+
+  useEffect(() => {
+    if (isKasirForbidden) {
+      router.replace("/admin");
+    }
+  }, [isKasirForbidden, router]);
+
+  async function handleLogout() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/admin/login");
+  }
+
   if (isLoginPage) return <>{children}</>;
 
   if (loading) {
@@ -62,14 +79,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   if (!profile) return null;
+  if (isKasirForbidden) return null;
 
   const isSuper = profile.role === "super";
-  const navItems = NAV_ITEMS.filter((item) => item.href !== "/admin/laporan" || isSuper);
+  const isKasir = profile.role === "kasir";
+  const navItems = NAV_ITEMS.filter((item) => {
+    if (isSuper) return true;
+    if (isKasir) {
+      return ["/admin", "/admin/pos", "/admin/orders", "/admin/menu"].includes(item.href);
+    }
+    return item.href !== "/admin/laporan";
+  });
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--cream)]">
       {/* SIDEBAR - DESKTOP */}
-      <aside className="hidden md:flex w-60 flex-shrink-0 bg-[var(--white)] border-r border-[var(--line)] p-5 flex-col">
+      <aside className="hidden md:flex w-60 flex-shrink-0 bg-[var(--white)] border-r border-[var(--line)] p-5 flex-col md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto">
         <div className="mb-5 pb-5 border-b border-[var(--line)] flex items-center gap-3">
           <div className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 bg-[var(--forest-tint)] flex items-center justify-center border border-[var(--line)]">
             {logoUrl ? (
@@ -102,7 +127,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             isSuper ? "bg-[var(--purple-tint)] text-[var(--purple)]" : "bg-[var(--blue-tint)] text-[var(--blue)]"
           }`}
         >
-          {isSuper ? "Super Admin" : "Admin"}
+          {isSuper ? "Super Admin" : isKasir ? "Kasir" : "Admin"}
         </span>
 
         <nav className="flex flex-col gap-2 flex-1">
@@ -135,12 +160,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        <div className="border-t border-[var(--line)] pt-3 mt-2">
+        <div className="border-t border-[var(--line)] pt-3 mt-2 md:pb-16">
           <p className="text-xs text-[var(--walnut-soft)] mb-2">
             Masuk sebagai <br />
             <b className="text-[var(--walnut)]">{profile.nama}</b>
           </p>
-          {/* Tombol Logout dipindahkan ke halaman Pengaturan */}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full rounded-lg border border-[var(--red)] px-3 py-1.5 text-xs font-semibold text-[var(--red)] hover:bg-[var(--red-tint)] transition-colors"
+          >
+            Keluar
+          </button>
         </div>
       </aside>
 
@@ -172,6 +203,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
           );
         })}
+        {isKasir && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-lg text-[var(--red)]"
+          >
+            <span className="relative">
+              <span className="text-base leading-none">🚪</span>
+            </span>
+            Keluar
+          </button>
+        )}
       </nav>
     </div>
   );
