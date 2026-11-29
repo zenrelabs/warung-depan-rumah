@@ -55,12 +55,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isForbidden =
     (profile?.role === "kasir" &&
       (pathname.startsWith("/admin/laporan") ||
-        pathname.startsWith("/admin/pengaturan") ||
         pathname.startsWith("/admin/absensi") ||
-        pathname.startsWith("/admin/kasir"))) ||
+        pathname.startsWith("/admin/kasir") ||
+        (pathname.startsWith("/admin/pengaturan") &&
+          pathname !== "/admin/pengaturan" &&
+          !pathname.startsWith("/admin/pengaturan/akun") &&
+          !pathname.startsWith("/admin/pengaturan/tampilan")))) ||
     (profile?.role === "admin" &&
       (pathname.startsWith("/admin/absensi") ||
-        pathname.startsWith("/admin/kasir")));
+        pathname.startsWith("/admin/kasir") ||
+        pathname.startsWith("/admin/pengaturan/penggajian")));
 
   useEffect(() => {
     if (isForbidden) {
@@ -92,10 +96,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navItems = NAV_ITEMS.filter((item) => {
     if (isSuper) return true;
     if (isKasir) {
-      return ["/admin", "/admin/pos", "/admin/orders", "/admin/menu"].includes(item.href);
+      return ["/admin", "/admin/pos", "/admin/orders", "/admin/menu", "/admin/pengaturan"].includes(item.href);
     }
     return item.href !== "/admin/laporan";
   });
+
+  function isActive(href: string) {
+    if (href === "/admin") return pathname === "/admin";
+    return pathname === href || pathname.startsWith(href + "/");
+  }
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--cream)]">
@@ -138,7 +147,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="flex flex-col gap-2 flex-1">
           {navItems.map((item) => {
-            const active = pathname === item.href;
+            const active = isActive(item.href);
             const showBadge = item.href === "/admin/orders" && pendingOrdersCount > 0;
             return (
               <Link
@@ -187,7 +196,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* BOTTOM NAV - MOBILE */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 bg-[var(--white)] border-t border-[var(--line)] flex justify-around py-2 px-1 z-30">
         {navItems.map((item) => {
-          const active = pathname === item.href;
+          const active = isActive(item.href);
           const showBadge = item.href === "/admin/orders" && pendingOrdersCount > 0;
           return (
             <Link
@@ -209,18 +218,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
           );
         })}
-        {isKasir && (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-lg text-[var(--red)]"
-          >
-            <span className="relative">
-              <span className="text-base leading-none">🚪</span>
-            </span>
-            Keluar
-          </button>
-        )}
       </nav>
     </div>
   );
