@@ -56,11 +56,13 @@ export default function CheckoutPage() {
         items: cartLines.map((c) => ({ id: c.m.id, name: c.m.nama, qty: c.qty, price: c.m.harga })),
         payment,
       });
-      saveMyOrderId(order.kode_pesanan);
+      if (order.token_pesanan) {
+        saveMyOrderId(order.token_pesanan);
+      }
       setCart([]);
-      router.push(`/menu/receipt?id=${order.kode_pesanan}`);
+      router.push(`/menu/receipt?id=${order.token_pesanan ?? order.kode_pesanan}`);
     } catch (err) {
-      alert("Gagal membuat pesanan: " + (err as Error).message);
+      alert("Gagal membuat pesanan: " + ((err as { message?: string })?.message || "Terjadi kesalahan"));
     } finally {
       setSubmitting(false);
     }

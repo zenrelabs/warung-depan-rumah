@@ -24,6 +24,7 @@ export type OrderItem = {
 export type Order = {
   id: number;
   kode_pesanan: string;
+  token_pesanan?: string;
   customer_name: string;
   phone: string | null;
   note: string | null;

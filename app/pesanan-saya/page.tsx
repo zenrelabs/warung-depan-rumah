@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getOrdersByIds } from "@/lib/queries";
+import { getOrdersByTokens } from "@/lib/queries";
 import { getMyOrderIds } from "@/lib/cart";
 import type { Order } from "@/lib/types";
 
@@ -34,7 +34,7 @@ export default function MyOrdersPage() {
       setLoading(false);
       return;
     }
-    getOrdersByIds(ids)
+    getOrdersByTokens(ids)
       .then(setOrders)
       .finally(() => setLoading(false));
   }, []);

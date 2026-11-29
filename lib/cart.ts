@@ -39,12 +39,19 @@ export function changeCartQty(id: number, delta: number): CartLine[] {
   return next;
 }
 
-const MY_ORDERS_KEY = "ekasir_my_orders";
+const LEGACY_MY_ORDERS_KEY = "ekasir_my_orders";
+const MY_ORDERS_KEY = "ekasir_my_orders_v2";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function getMyOrderIds(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    return JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]");
+    if (localStorage.getItem(LEGACY_MY_ORDERS_KEY) !== null) {
+      localStorage.removeItem(LEGACY_MY_ORDERS_KEY);
+    }
+    const parsed = JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id): id is string => typeof id === "string" && UUID_RE.test(id));
   } catch {
     return [];
   }
@@ -52,6 +59,7 @@ export function getMyOrderIds(): string[] {
 
 export function saveMyOrderId(id: string) {
   if (typeof window === "undefined") return;
+  if (!UUID_RE.test(id)) return;
   const ids = getMyOrderIds();
   if (!ids.includes(id)) {
     ids.unshift(id);

@@ -426,6 +426,16 @@ export async function getOrdersByIds(ids: string[]): Promise<Order[]> {
   return data as Order[];
 }
 
+export async function getOrdersByTokens(tokens: string[]): Promise<Order[]> {
+  if (!tokens.length) return [];
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase.rpc("ambil_pesanan_saya", {
+    p_tokens: tokens,
+  });
+  if (error) throw error;
+  return (data as Order[]) || [];
+}
+
 type CreateOrderPayload = {
   customerName: string;
   phone?: string;
@@ -436,40 +446,14 @@ type CreateOrderPayload = {
 
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
   const supabase = createBrowserClient();
-  const total = payload.items.reduce((s, it) => s + it.price * it.qty, 0);
-
-  const ids = payload.items.map((it) => it.id);
-  const { data: menuRows } = await supabase
-    .from("menu")
-    .select("id, harga_modal")
-    .in("id", ids);
-  const modalMap: Record<number, number | null> = {};
-  (menuRows || []).forEach((m) => {
-    modalMap[m.id] = m.harga_modal ?? null;
+  const { data, error } = await supabase.rpc("buat_pesanan", {
+    p_nama: payload.customerName || "Pelanggan",
+    p_phone: payload.phone || null,
+    p_note: payload.note || null,
+    p_items: payload.items.map((it) => ({ id: it.id, qty: it.qty })),
+    p_payment: payload.payment,
   });
-  const itemsWithModal = payload.items.map((it) => ({
-    ...it,
-    modal: modalMap[it.id] ?? null,
-  }));
-
-  const { data, error } = await supabase
-    .from("orders")
-    .insert({
-      customer_name: payload.customerName || "Pelanggan",
-      phone: payload.phone || null,
-      note: payload.note || null,
-      items: itemsWithModal,
-      total,
-      payment_method: payload.payment,
-      paid: false,
-      status: "Diproses",
-    })
-    .select()
-    .single();
   if (error) throw error;
-
-  await decrementStockForItems(payload.items);
-
   return data as Order;
 }
 

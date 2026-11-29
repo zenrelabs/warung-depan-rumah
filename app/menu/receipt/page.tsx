@@ -3,8 +3,10 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { getOrdersByIds, getSettings } from "@/lib/queries";
+import { getOrdersByIds, getOrdersByTokens, getSettings } from "@/lib/queries";
 import type { Order, Settings } from "@/lib/types";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function rupiah(n: number) {
   return "Rp" + Math.round(n || 0).toLocaleString("id-ID");
@@ -43,7 +45,8 @@ function ReceiptContent() {
       setLoading(false);
       return;
     }
-    Promise.all([getOrdersByIds([id]), getSettings()])
+    const fetchOrders = UUID_RE.test(id) ? getOrdersByTokens([id]) : getOrdersByIds([id]);
+    Promise.all([fetchOrders, getSettings()])
       .then(([list, settingsData]) => {
         setOrder(list[0] || null);
         setSettings(settingsData);
