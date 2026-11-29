@@ -51,7 +51,6 @@ export async function saveMenuItem(item: Partial<MenuItem>): Promise<number> {
         nama: item.nama,
         kategori: item.kategori,
         harga: item.harga,
-        harga_modal: item.harga_modal,
         deskripsi: item.deskripsi,
         status: item.status,
         rekomendasi: item.rekomendasi,
@@ -69,7 +68,6 @@ export async function saveMenuItem(item: Partial<MenuItem>): Promise<number> {
         nama: item.nama,
         kategori: item.kategori,
         harga: item.harga,
-        harga_modal: item.harga_modal,
         deskripsi: item.deskripsi,
         status: item.status || "tersedia",
         rekomendasi: item.rekomendasi || false,
@@ -564,12 +562,6 @@ export async function getMyProfile(): Promise<AdminProfile | null> {
     .single();
   if (error) return null;
   return data as AdminProfile;
-}
-
-export async function deleteOrder(id: number) {
-  const supabase = createBrowserClient();
-  const { error } = await supabase.from("orders").delete().eq("id", id);
-  if (error) throw error;
 }
 
 /* ============ ABSENSI ============ */

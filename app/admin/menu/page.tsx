@@ -168,9 +168,6 @@ export default function AdminMenuPage() {
         stok: form.stok === "" ? null : Number(form.stok),
         foto: fotoUrl,
       };
-      if (isSuper) {
-        payload.harga_modal = nilaiModal;
-      }
       const savedId = await saveMenuItem(payload);
       if (isSuper) {
         await saveMenuModal(savedId, nilaiModal);

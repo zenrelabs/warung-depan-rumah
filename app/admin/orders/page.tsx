@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getOrders, updateOrderStatus, deleteOrder } from "@/lib/queries";
+import { getOrders, updateOrderStatus } from "@/lib/queries";
 import type { Order } from "@/lib/types";
 
 function rupiah(n: number) {
@@ -94,18 +94,6 @@ export default function AdminOrdersPage() {
       alert("Gagal update status: " + (err as Error).message);
     } finally {
       setUpdatingId(null);
-    }
-  }
-
-  async function handleDelete(id: number) {
-    if (!confirm("Yakin ingin menghapus pesanan ini? Tindakan ini tidak bisa dibatalkan.")) return;
-    try {
-      await deleteOrder(id);
-      setDetailOrder((prev) => (prev?.id === id ? null : prev));
-      await load();
-      window.dispatchEvent(new Event("orders-updated"));
-    } catch (err) {
-      alert("Gagal menghapus pesanan: " + (err as Error).message);
     }
   }
 
@@ -680,18 +668,7 @@ export default function AdminOrdersPage() {
               </div>
             </div>
 
-            <div className="flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
-              {detailOrder.status !== "Selesai" ? (
-                <button
-                  type="button"
-                  onClick={() => handleDelete(detailOrder.id)}
-                  className="min-h-[44px] px-2 text-sm font-semibold text-[var(--red)]"
-                >
-                  Hapus pesanan
-                </button>
-              ) : (
-                <span />
-              )}
+            <div className="flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setDetailOrder(null)}
