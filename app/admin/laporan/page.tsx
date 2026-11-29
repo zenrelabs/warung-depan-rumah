@@ -2,9 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { getMyProfile, getOrders, getExpenses, addExpense, getMenu } from "@/lib/queries";
+import {
+  getMyProfile,
+  getOrders,
+  getExpenses,
+  addExpense,
+  getMenu,
+  getMenuModalMap,
+  getOrderModalMap,
+} from "@/lib/queries";
 import RingkasanPembayaran from "@/components/RingkasanPembayaran";
-import type { AdminProfile, Order, Expense, MenuItem } from "@/lib/types";
+import type { AdminProfile, Order, Expense, MenuItem, MenuModalMap, OrderModalMap } from "@/lib/types";
 
 function formatRupiah(n: number) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -46,6 +54,8 @@ export default function LaporanPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [menuModalMap, setMenuModalMap] = useState<MenuModalMap>({});
+  const [orderModalMap, setOrderModalMap] = useState<OrderModalMap>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
@@ -73,8 +83,14 @@ export default function LaporanPage() {
     setMenu(menuList);
 
     if (prof?.role === "super") {
-      const expList = await getExpenses();
+      const [expList, mModalMap, oModalMap] = await Promise.all([
+        getExpenses(),
+        getMenuModalMap(),
+        getOrderModalMap(),
+      ]);
       setExpenses(expList);
+      setMenuModalMap(mModalMap);
+      setOrderModalMap(oModalMap);
     }
   }
 
@@ -87,17 +103,9 @@ export default function LaporanPage() {
     init();
   }, []);
 
-  const modalMap = useMemo(() => {
-    const map: Record<number, number> = {};
-    menu.forEach((m) => {
-      map[m.id] = m.harga_modal ?? 0;
-    });
-    return map;
-  }, [menu]);
-
   const missingModalIds = useMemo(
-    () => new Set(menu.filter((m) => m.harga_modal === null || m.harga_modal === undefined).map((m) => m.id)),
-    [menu]
+    () => new Set(menu.filter((m) => menuModalMap[m.id] === undefined).map((m) => m.id)),
+    [menu, menuModalMap]
   );
 
   function hitungHPP(list: Order[]) {
@@ -105,7 +113,13 @@ export default function LaporanPage() {
       (sum, o) =>
         sum +
         o.items.reduce(
-          (s, it) => s + it.qty * (it.modal ?? modalMap[it.id] ?? 0),
+          (s, it) =>
+            s +
+            it.qty *
+              (orderModalMap[o.id]?.[String(it.id)] ??
+                it.modal ??
+                menuModalMap[it.id] ??
+                0),
           0
         ),
       0
@@ -116,7 +130,10 @@ export default function LaporanPage() {
     const names = new Set<string>();
     list.forEach((o) =>
       o.items.forEach((it) => {
-        const hasSnapshot = it.modal !== null && it.modal !== undefined;
+        const orderModal = orderModalMap[o.id]?.[String(it.id)];
+        const hasSnapshot =
+          (orderModal !== null && orderModal !== undefined) ||
+          (it.modal !== null && it.modal !== undefined);
         if (!hasSnapshot && missingModalIds.has(it.id)) names.add(it.name);
       })
     );
@@ -165,7 +182,10 @@ export default function LaporanPage() {
     () => paidOrdersThisMonth.reduce((sum, o) => sum + o.total, 0),
     [paidOrdersThisMonth]
   );
-  const hppBulanIni = useMemo(() => hitungHPP(paidOrdersThisMonth), [paidOrdersThisMonth, modalMap]);
+  const hppBulanIni = useMemo(
+    () => hitungHPP(paidOrdersThisMonth),
+    [paidOrdersThisMonth, orderModalMap, menuModalMap]
+  );
   const labaKotorBulanIni = omsetBulanIni - hppBulanIni;
   const marginKotorBulanIni = omsetBulanIni > 0 ? (labaKotorBulanIni / omsetBulanIni) * 100 : 0;
   const expensesThisMonth = useMemo(
@@ -180,7 +200,7 @@ export default function LaporanPage() {
   const marginBersihBulanIni = omsetBulanIni > 0 ? (labaBersihBulanIni / omsetBulanIni) * 100 : 0;
   const produkBelumDiisiBulanIni = useMemo(
     () => produkModalBelumDiisi(paidOrdersThisMonth),
-    [paidOrdersThisMonth, missingModalIds]
+    [paidOrdersThisMonth, missingModalIds, orderModalMap]
   );
 
   const monthOptions = useMemo(() => {
@@ -202,7 +222,10 @@ export default function LaporanPage() {
     () => ordersSelectedMonth.reduce((sum, o) => sum + o.total, 0),
     [ordersSelectedMonth]
   );
-  const hppSelectedMonth = useMemo(() => hitungHPP(ordersSelectedMonth), [ordersSelectedMonth, modalMap]);
+  const hppSelectedMonth = useMemo(
+    () => hitungHPP(ordersSelectedMonth),
+    [ordersSelectedMonth, orderModalMap, menuModalMap]
+  );
   const labaKotorSelectedMonth = omsetSelectedMonth - hppSelectedMonth;
   const marginKotorSelectedMonth = omsetSelectedMonth > 0 ? (labaKotorSelectedMonth / omsetSelectedMonth) * 100 : 0;
   const expensesSelectedMonth = useMemo(
@@ -228,7 +251,7 @@ export default function LaporanPage() {
   }, [ordersSelectedMonth]);
   const produkBelumDiisiSelectedMonth = useMemo(
     () => produkModalBelumDiisi(ordersSelectedMonth),
-    [ordersSelectedMonth, missingModalIds]
+    [ordersSelectedMonth, missingModalIds, orderModalMap]
   );
 
   const prevMonthDate = useMemo(

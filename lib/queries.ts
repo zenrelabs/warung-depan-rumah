@@ -1,5 +1,15 @@
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
-import type { MenuItem, Order, Settings, Expense, Salary, AdminProfile, Absensi } from "@/lib/types";
+import type {
+  MenuItem,
+  Order,
+  Settings,
+  Expense,
+  Salary,
+  AdminProfile,
+  Absensi,
+  MenuModalMap,
+  OrderModalMap,
+} from "@/lib/types";
 
 /* ============ SETTINGS ============ */
 export async function getSettings(): Promise<Settings> {
@@ -32,7 +42,7 @@ export async function getMenu(): Promise<MenuItem[]> {
   return data as MenuItem[];
 }
 
-export async function saveMenuItem(item: Partial<MenuItem>) {
+export async function saveMenuItem(item: Partial<MenuItem>): Promise<number> {
   const supabase = createBrowserClient();
   if (item.id) {
     const { error } = await supabase
@@ -51,20 +61,83 @@ export async function saveMenuItem(item: Partial<MenuItem>) {
       })
       .eq("id", item.id);
     if (error) throw error;
+    return item.id;
   } else {
-    const { error } = await supabase.from("menu").insert({
-      nama: item.nama,
-      kategori: item.kategori,
-      harga: item.harga,
-      harga_modal: item.harga_modal,
-      deskripsi: item.deskripsi,
-      status: item.status || "tersedia",
-      rekomendasi: item.rekomendasi || false,
-      foto: item.foto || null,
-      stok: item.stok,
-    });
+    const { data, error } = await supabase
+      .from("menu")
+      .insert({
+        nama: item.nama,
+        kategori: item.kategori,
+        harga: item.harga,
+        harga_modal: item.harga_modal,
+        deskripsi: item.deskripsi,
+        status: item.status || "tersedia",
+        rekomendasi: item.rekomendasi || false,
+        foto: item.foto || null,
+        stok: item.stok,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id as number;
+  }
+}
+
+export async function getMenuModalMap(): Promise<MenuModalMap> {
+  const supabase = createBrowserClient();
+  const { data, error } = await supabase
+    .from("menu_modal")
+    .select("menu_id, harga_modal");
+  if (error || !data) return {};
+  const map: MenuModalMap = {};
+  for (const row of data) {
+    if (row.harga_modal !== null && row.harga_modal !== undefined) {
+      map[Number(row.menu_id)] = Number(row.harga_modal);
+    }
+  }
+  return map;
+}
+
+export async function saveMenuModal(menuId: number, harga: number | null) {
+  const supabase = createBrowserClient();
+  if (harga === null) {
+    const { error } = await supabase
+      .from("menu_modal")
+      .delete()
+      .eq("menu_id", menuId);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("menu_modal")
+      .upsert({ menu_id: menuId, harga_modal: harga }, { onConflict: "menu_id" });
     if (error) throw error;
   }
+}
+
+export async function getOrderModalMap(): Promise<OrderModalMap> {
+  const supabase = createBrowserClient();
+  const map: OrderModalMap = {};
+  const pageSize = 1000;
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("order_modal")
+      .select("order_id, modal_per_item")
+      .order("order_id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) return {};
+    if (!data || data.length === 0) break;
+    for (const row of data) {
+      if (row.modal_per_item && typeof row.modal_per_item === "object") {
+        map[Number(row.order_id)] = row.modal_per_item as Record<string, number>;
+      }
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return map;
 }
 
 export async function deleteMenuItem(id: number) {

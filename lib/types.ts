@@ -82,3 +82,6 @@ export type Absensi = {
   jam_pulang: string | null;
   catatan: string | null;
 };
+
+export type MenuModalMap = Record<number, number>;
+export type OrderModalMap = Record<number, Record<string, number>>;

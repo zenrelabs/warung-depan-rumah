@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getMenu, saveMenuItem, deleteMenuItem, setMenuStatus, getMyProfile } from "@/lib/queries";
+import {
+  getMenu,
+  saveMenuItem,
+  deleteMenuItem,
+  setMenuStatus,
+  getMyProfile,
+  getMenuModalMap,
+  saveMenuModal,
+} from "@/lib/queries";
 import { uploadImage } from "@/lib/storage";
-import type { MenuItem, AdminProfile } from "@/lib/types";
+import type { MenuItem, AdminProfile, MenuModalMap } from "@/lib/types";
 
 const CAT_ICON: Record<string, string> = {
   "Roti Maryam": "🫓",
@@ -44,6 +52,7 @@ const emptyForm: FormState = {
 
 export default function AdminMenuPage() {
   const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [modalMap, setModalMap] = useState<MenuModalMap>({});
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -60,14 +69,21 @@ export default function AdminMenuPage() {
 
   function load() {
     setLoading(true);
-    getMenu()
-      .then(setMenu)
-      .finally(() => setLoading(false));
+    const tasks: Promise<unknown>[] = [getMenu().then(setMenu)];
+    if (isSuper) {
+      tasks.push(getMenuModalMap().then(setModalMap));
+    }
+    Promise.all(tasks).finally(() => setLoading(false));
   }
 
   useEffect(() => {
     load();
-    getMyProfile().then(setProfile);
+    getMyProfile().then((p) => {
+      setProfile(p);
+      if (p?.role === "super") {
+        getMenuModalMap().then(setModalMap);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -104,12 +120,13 @@ export default function AdminMenuPage() {
   }
 
   function openEdit(m: MenuItem) {
+    const modalVal = modalMap[m.id];
     setForm({
       id: m.id,
       nama: m.nama,
       kategori: m.kategori || "",
       harga: String(m.harga),
-      hargaModal: m.harga_modal === null || m.harga_modal === undefined ? "" : String(m.harga_modal),
+      hargaModal: modalVal === undefined ? "" : String(modalVal),
       deskripsi: m.deskripsi || "",
       status: m.status,
       rekomendasi: m.rekomendasi,
@@ -139,20 +156,25 @@ export default function AdminMenuPage() {
       if (pendingFile) {
         fotoUrl = await uploadImage(pendingFile, "menu");
       }
-      await saveMenuItem({
+      const nilaiModal = form.hargaModal.trim() === "" ? null : Number(form.hargaModal);
+      const payload: Partial<MenuItem> = {
         id: form.id,
         nama: form.nama.trim(),
         kategori: form.kategori.trim(),
         harga: Number(form.harga) || 0,
-        harga_modal: isSuper
-          ? (form.hargaModal.trim() === "" ? null : Number(form.hargaModal))
-          : undefined,
         deskripsi: form.deskripsi.trim(),
         status: form.status,
         rekomendasi: form.rekomendasi,
         stok: form.stok === "" ? null : Number(form.stok),
         foto: fotoUrl,
-      });
+      };
+      if (isSuper) {
+        payload.harga_modal = nilaiModal;
+      }
+      const savedId = await saveMenuItem(payload);
+      if (isSuper) {
+        await saveMenuModal(savedId, nilaiModal);
+      }
       setShowForm(false);
       load();
     } catch (err) {
@@ -284,7 +306,7 @@ export default function AdminMenuPage() {
                     <td className="p-3 font-mono">{rupiah(m.harga)}</td>
                     {isSuper && (
                       <td className="p-3 font-mono text-[var(--walnut-soft)]">
-                        {m.harga_modal === null || m.harga_modal === undefined ? "—" : rupiah(m.harga_modal)}
+                        {modalMap[m.id] === undefined ? "—" : rupiah(modalMap[m.id])}
                       </td>
                     )}
                     <td className="p-3 font-mono">{m.stok === null ? "—" : m.stok}</td>
@@ -354,9 +376,7 @@ export default function AdminMenuPage() {
                   {isSuper && (
                     <span>
                       Modal:{" "}
-                      {m.harga_modal === null || m.harga_modal === undefined
-                        ? "—"
-                        : rupiah(m.harga_modal)}
+                      {modalMap[m.id] === undefined ? "—" : rupiah(modalMap[m.id])}
                     </span>
                   )}
                 </div>
