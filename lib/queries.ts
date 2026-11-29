@@ -73,6 +73,15 @@ export async function deleteMenuItem(id: number) {
   if (error) throw error;
 }
 
+export async function setMenuStatus(id: number, status: MenuItem["status"]) {
+  const supabase = createBrowserClient();
+  const { error } = await supabase
+    .from("menu")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
+}
+
 export const DEFAULT_MENU_ITEMS = [
   // Healthy Food
   {
