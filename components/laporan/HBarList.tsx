@@ -1,0 +1,52 @@
+"use client";
+
+type HBarListItem = {
+  label: string;
+  value: number;
+  unit?: string;
+};
+
+type HBarListProps = {
+  items: HBarListItem[];
+  emptyText?: string;
+};
+
+export default function HBarList({
+  items,
+  emptyText = "Belum ada data penjualan.",
+}: HBarListProps) {
+  if (items.length === 0) {
+    return <p className="text-sm text-[var(--walnut-soft)]">{emptyText}</p>;
+  }
+
+  const maxValue = Math.max(1, ...items.map((it) => it.value));
+
+  return (
+    <div className="space-y-3">
+      {items.map((item, idx) => {
+        const pct = Math.max(4, (item.value / maxValue) * 100);
+        return (
+          <div key={item.label} className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 break-words font-medium text-[var(--walnut)]">
+                <span className="font-mono text-xs text-[var(--walnut-soft)] mr-1.5">
+                  {idx + 1}.
+                </span>
+                {item.label}
+              </span>
+              <span className="shrink-0 font-mono text-xs text-[var(--walnut-soft)]">
+                {item.value} {item.unit ?? "terjual"}
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-[var(--cream-alt)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--forest)]"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
