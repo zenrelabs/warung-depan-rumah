@@ -404,12 +404,25 @@ export async function seedDefaultMenu(): Promise<number> {
 /* ============ ORDERS ============ */
 export async function getOrders(): Promise<Order[]> {
   const supabase = createBrowserClient();
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data as Order[];
+  const allOrders: Order[] = [];
+  const pageSize = 1000;
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    allOrders.push(...(data as Order[]));
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+
+  return allOrders;
 }
 
 export async function getOrdersByIds(ids: string[]): Promise<Order[]> {

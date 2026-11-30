@@ -169,6 +169,28 @@ export default function PengaturanPage() {
           </div>
         </div>
       )}
+
+      {isSuper && (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--walnut-soft)] mb-2">
+            Data dan Backup
+          </p>
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] divide-y divide-[var(--line)] overflow-hidden">
+            <Link
+              href="/admin/pengaturan/backup"
+              className="flex items-center justify-between gap-3 px-4 py-3.5 min-h-[56px] hover:bg-[var(--cream-alt)]"
+            >
+              <div>
+                <p className="text-sm font-semibold">Laporan &amp; Backup</p>
+                <p className="text-xs text-[var(--walnut-soft)]">
+                  Unduh laporan bulanan dan backup data lengkap
+                </p>
+              </div>
+              <ChevronRight />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -64,7 +64,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     (profile?.role === "admin" &&
       (pathname.startsWith("/admin/absensi") ||
         pathname.startsWith("/admin/kasir") ||
-        pathname.startsWith("/admin/pengaturan/penggajian")));
+        pathname.startsWith("/admin/pengaturan/penggajian") ||
+        pathname.startsWith("/admin/pengaturan/backup")));
 
   useEffect(() => {
     if (isForbidden) {
