@@ -397,7 +397,7 @@ export default function AdminOrdersPage() {
           <div className="hidden xl:block rounded-xl border border-[var(--line)] bg-[var(--white)] overflow-hidden mt-4">
             <table className="w-full table-fixed text-sm">
               <colgroup>
-                <col style={{ width: "110px" }} />
+                <col style={{ width: "130px" }} />
                 <col style={{ width: "120px" }} />
                 <col style={{ width: "150px" }} />
                 <col />

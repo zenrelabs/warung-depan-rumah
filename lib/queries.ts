@@ -413,8 +413,11 @@ export async function getOrders(): Promise<Order[]> {
 }
 
 export async function getOrdersByIds(ids: string[]): Promise<Order[]> {
+  const numericIds = ids
+    .filter((id) => /^\d+$/.test(id))
+    .map((id) => Number(id));
+  if (numericIds.length === 0) return [];
   const supabase = createBrowserClient();
-  const numericIds = ids.map((id) => Number(id.replace("ORD-", "")));
   const { data, error } = await supabase
     .from("orders")
     .select("*")

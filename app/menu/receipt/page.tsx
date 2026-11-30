@@ -70,6 +70,10 @@ function ReceiptContent() {
   const storeName = settings.StoreName || "Warung Depan Rumah";
   const storeAddress = settings.StoreAddress || "";
   const storePhone = settings.StorePhone || "";
+  const monthlyNo =
+    order.nomor_bulan !== undefined && order.nomor_bulan !== null
+      ? `No. ${String(order.nomor_bulan).padStart(3, "0")}`
+      : null;
 
   return (
     <div className="max-w-md mx-auto px-4 py-8">
@@ -99,14 +103,32 @@ function ReceiptContent() {
 
       <div className="no-print mb-4">
         <div className="bg-[var(--white)] rounded-t-2xl shadow-lg p-5 text-sm">
-          <div className="flex justify-between mb-1">
-            <span className="text-[var(--walnut-soft)]">No. Pesanan</span>
-            <span className="font-mono font-bold">{order.kode_pesanan}</span>
-          </div>
-          <div className="flex justify-between mb-1">
-            <span className="text-[var(--walnut-soft)]">Tanggal</span>
-            <span>{fmtDate(order.created_at)}</span>
-          </div>
+          {monthlyNo ? (
+            <div className="flex items-baseline justify-between mb-2">
+              <div>
+                <div className="font-mono text-xl font-bold text-[var(--forest-dark)]">
+                  {monthlyNo}
+                </div>
+                <div className="font-mono text-xs text-[var(--walnut-soft)]">
+                  {order.kode_pesanan}
+                </div>
+              </div>
+              <span className="text-xs text-[var(--walnut-soft)] text-right">
+                {fmtDate(order.created_at)}
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-between mb-1">
+                <span className="text-[var(--walnut-soft)]">No. Pesanan</span>
+                <span className="font-mono font-bold">{order.kode_pesanan}</span>
+              </div>
+              <div className="flex justify-between mb-1">
+                <span className="text-[var(--walnut-soft)]">Tanggal</span>
+                <span>{fmtDate(order.created_at)}</span>
+              </div>
+            </>
+          )}
           <div className="flex justify-between mb-1">
             <span className="text-[var(--walnut-soft)]">Pelanggan</span>
             <span>{order.customer_name}</span>
@@ -172,8 +194,18 @@ function ReceiptContent() {
           {storePhone && <div>{storePhone}</div>}
         </div>
         <div>--------------------------------</div>
-        <div>No: {order.kode_pesanan}</div>
-        <div>{fmtDate(order.created_at)}</div>
+        {monthlyNo ? (
+          <>
+            <div className="font-bold text-sm">{monthlyNo}</div>
+            <div>{fmtDate(order.created_at)}</div>
+            <div className="text-[9px]">{order.kode_pesanan}</div>
+          </>
+        ) : (
+          <>
+            <div>No: {order.kode_pesanan}</div>
+            <div>{fmtDate(order.created_at)}</div>
+          </>
+        )}
         <div>Plgn: {order.customer_name}</div>
         <div>Bayar: {order.payment_method}</div>
         <div>--------------------------------</div>

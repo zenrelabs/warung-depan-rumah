@@ -60,7 +60,7 @@ export default function CheckoutPage() {
         saveMyOrderId(order.token_pesanan);
       }
       setCart([]);
-      router.push(`/menu/receipt?id=${order.token_pesanan ?? order.kode_pesanan}`);
+      router.push(`/menu/receipt?id=${order.token_pesanan ?? order.id}`);
     } catch (err) {
       alert("Gagal membuat pesanan: " + ((err as { message?: string })?.message || "Terjadi kesalahan"));
     } finally {

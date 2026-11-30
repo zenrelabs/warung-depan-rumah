@@ -25,6 +25,8 @@ export type Order = {
   id: number;
   kode_pesanan: string;
   token_pesanan?: string;
+  periode?: string;
+  nomor_bulan?: number;
   customer_name: string;
   phone: string | null;
   note: string | null;
