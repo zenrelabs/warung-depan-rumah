@@ -135,14 +135,10 @@ export default function LaporanPerTanggal({
 
   const diBatasBawah = tanggalDipilih <= BATAS_BAWAH;
   const diBatasAtas = tanggalDipilih >= batasAtas;
-  const hariIniNonaktif =
-    hariIniKey < BATAS_BAWAH ||
-    hariIniKey > batasAtas ||
-    tanggalDipilih === hariIniKey;
-  const kemarinNonaktif =
-    kemarinKey < BATAS_BAWAH ||
-    kemarinKey > batasAtas ||
-    tanggalDipilih === kemarinKey;
+  const hariIniValid = hariIniKey >= BATAS_BAWAH && hariIniKey <= batasAtas;
+  const kemarinValid = kemarinKey >= BATAS_BAWAH && kemarinKey <= batasAtas;
+  const isHariIni = hariIniValid && tanggalDipilih === hariIniKey;
+  const isKemarin = kemarinValid && tanggalDipilih === kemarinKey;
 
   const top5Menu = ringkasan.menuTerjual.slice(0, 5);
   const sisaMenu = Math.max(0, ringkasan.menuTerjual.length - 5);
@@ -155,14 +151,14 @@ export default function LaporanPerTanggal({
       subtitle="Lihat tanggal yang belum sempat dibuka"
       badge="Tanggal terpilih"
     >
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => handleChangeTanggal(geserHariKey(tanggalDipilih, -1))}
             disabled={diBatasBawah}
             aria-label="Hari sebelumnya"
-            className="order-2 sm:order-1 min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center justify-center h-11 w-11 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ←
           </button>
@@ -174,7 +170,7 @@ export default function LaporanPerTanggal({
             value={tanggalDipilih}
             onChange={(e) => handleChangeTanggal(e.target.value)}
             aria-label="Pilih tanggal laporan"
-            className="order-1 sm:order-2 w-full sm:w-auto min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-base md:text-sm font-medium text-[var(--walnut)]"
+            className="flex-1 min-w-0 h-11 rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-base md:text-sm font-medium text-[var(--walnut)]"
           />
 
           <button
@@ -182,27 +178,39 @@ export default function LaporanPerTanggal({
             onClick={() => handleChangeTanggal(geserHariKey(tanggalDipilih, 1))}
             disabled={diBatasAtas}
             aria-label="Hari berikutnya"
-            className="order-3 min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center justify-center h-11 w-11 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             →
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleChangeTanggal(hariIniKey)}
+            disabled={!hariIniValid}
+            aria-pressed={isHariIni}
+            className={`min-h-[44px] px-3.5 rounded-lg border text-xs sm:text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
+              isHariIni
+                ? "border-[var(--forest)] bg-[var(--forest)] text-white shadow-sm"
+                : "border-[var(--line)] bg-[var(--white)] text-[var(--walnut)] hover:bg-[var(--cream)]"
+            }`}
+          >
+            Hari Ini
           </button>
 
           <button
             type="button"
             onClick={() => handleChangeTanggal(kemarinKey)}
-            disabled={kemarinNonaktif}
-            className="order-4 min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--white)] text-xs sm:text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream)] disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={!kemarinValid}
+            aria-pressed={isKemarin}
+            className={`min-h-[44px] px-3.5 rounded-lg border text-xs sm:text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${
+              isKemarin
+                ? "border-[var(--forest)] bg-[var(--forest)] text-white shadow-sm"
+                : "border-[var(--line)] bg-[var(--white)] text-[var(--walnut)] hover:bg-[var(--cream)]"
+            }`}
           >
             Kemarin
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleChangeTanggal(hariIniKey)}
-            disabled={hariIniNonaktif}
-            className="order-5 min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--white)] text-xs sm:text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream)] disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Hari Ini
           </button>
         </div>
 

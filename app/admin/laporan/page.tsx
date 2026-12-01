@@ -738,18 +738,69 @@ export default function LaporanPage() {
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-5">
-        <div className="space-y-2">
-          <div className="h-8 w-40 rounded-lg bg-[var(--cream-alt)] animate-pulse" />
-          <div className="h-4 w-64 rounded-lg bg-[var(--cream-alt)] animate-pulse" />
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="space-y-2">
+            <div className="h-8 w-36 rounded-lg bg-[var(--cream-alt)] animate-pulse" />
+            <div className="h-4 w-56 rounded-lg bg-[var(--cream-alt)] animate-pulse" />
+          </div>
+          <div className="h-11 w-28 rounded-xl bg-[var(--cream-alt)] border border-[var(--line)] animate-pulse" />
         </div>
-        <div className="h-11 w-48 rounded-xl bg-[var(--cream-alt)] animate-pulse" />
+
+        <div className="border-b border-[var(--line)] pb-3">
+          <div className="h-12 w-48 rounded-xl bg-[var(--cream-alt)] animate-pulse" />
+        </div>
+
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-2xl bg-[var(--cream-alt)] animate-pulse" />
+            <div
+              key={i}
+              className="rounded-2xl border border-[var(--line)] bg-[var(--white)] p-4 space-y-2.5 animate-pulse"
+            >
+              <div className="h-3 w-20 rounded bg-[var(--cream-alt)]" />
+              <div className="h-7 w-28 rounded bg-[var(--cream-alt)]" />
+              <div className="h-3 w-16 rounded bg-[var(--line)]" />
+            </div>
           ))}
         </div>
-        <div className="h-56 rounded-2xl bg-[var(--cream-alt)] animate-pulse" />
-        <div className="h-48 rounded-2xl bg-[var(--cream-alt)] animate-pulse" />
+
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-5 space-y-4 animate-pulse">
+          <div className="space-y-2">
+            <div className="h-5 w-44 rounded bg-[var(--cream-alt)]" />
+            <div className="h-3 w-32 rounded bg-[var(--line)]" />
+          </div>
+          <div className="flex items-end gap-2.5 h-36 border-b border-[var(--line)] pt-4">
+            <div className="flex-1 h-16 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-24 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-12 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-28 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-20 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-32 rounded-t bg-[var(--cream-alt)]" />
+            <div className="flex-1 h-24 rounded-t bg-[var(--cream-alt)]" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-5 space-y-4 animate-pulse">
+            <div className="h-5 w-40 rounded bg-[var(--cream-alt)]" />
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <div className="w-[8.75rem] h-[8.75rem] rounded-full border-[1rem] border-[var(--cream-alt)] shrink-0" />
+              <div className="flex-1 w-full space-y-2.5">
+                <div className="h-4 w-full rounded bg-[var(--cream-alt)]" />
+                <div className="h-4 w-4/5 rounded bg-[var(--line)]" />
+                <div className="h-4 w-3/5 rounded bg-[var(--cream-alt)]" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-5 space-y-4 animate-pulse">
+            <div className="h-5 w-40 rounded bg-[var(--cream-alt)]" />
+            <div className="space-y-3">
+              <div className="h-3 w-full rounded-full bg-[var(--cream-alt)]" />
+              <div className="h-3 w-4/5 rounded-full bg-[var(--line)]" />
+              <div className="h-3 w-3/5 rounded-full bg-[var(--cream-alt)]" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -837,33 +888,56 @@ export default function LaporanPage() {
         </div>
       )}
 
-      <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-[var(--cream-alt)] p-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("harian")}
-          className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold transition ${
-            activeTab === "harian"
-              ? "bg-[var(--forest)] text-white shadow-sm"
-              : "text-[var(--walnut-soft)]"
-          }`}
-        >
-          Harian
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("bulanan")}
-          className={`min-h-[40px] px-4 rounded-lg text-sm font-semibold transition ${
-            activeTab === "bulanan"
-              ? "bg-[var(--forest)] text-white shadow-sm"
-              : "text-[var(--walnut-soft)]"
-          }`}
-        >
-          Bulanan
-        </button>
+      <div className="sticky top-0 z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-2.5 bg-[var(--cream)] border-b border-[var(--line)]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-[var(--cream-alt)] p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab("harian")}
+              className={`min-h-[44px] px-4 rounded-lg text-sm font-semibold transition ${
+                activeTab === "harian"
+                  ? "bg-[var(--forest)] text-white shadow-sm"
+                  : "text-[var(--walnut-soft)]"
+              }`}
+            >
+              Harian
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("bulanan")}
+              className={`min-h-[44px] px-4 rounded-lg text-sm font-semibold transition ${
+                activeTab === "bulanan"
+                  ? "bg-[var(--forest)] text-white shadow-sm"
+                  : "text-[var(--walnut-soft)]"
+              }`}
+            >
+              Bulanan
+            </button>
+          </div>
+
+          {activeTab === "bulanan" && (
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              aria-label="Pilih bulan laporan"
+              className="flex-1 min-w-[9.5rem] min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-base md:text-sm font-medium text-[var(--walnut)]"
+            >
+              {monthOptions.map((mk) => (
+                <option key={mk} value={mk}>
+                  {bulanLabel(mk)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
       {activeTab === "harian" && (
         <div className="space-y-5">
+          <h2 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)] pt-1">
+            Hari ini dan 7 hari
+          </h2>
+
           <div ref={laporanTanggalRef}>
             <LaporanPerTanggal
               orders={orders}
@@ -874,29 +948,6 @@ export default function LaporanPage() {
               onChangeHari={setSelectedHari}
             />
           </div>
-
-          <section className="grid grid-cols-2 gap-3">
-            <KpiCard
-              label="Total Omset (Semua Waktu)"
-              value={formatRupiah(totalOmset)}
-              subtext="Semua waktu"
-              valueTone="forest"
-            />
-            <KpiCard
-              label="Jumlah Transaksi (Semua Waktu)"
-              value={String(jumlahTransaksi)}
-              subtext="Semua waktu"
-              valueTone="forest"
-            />
-          </section>
-
-          <RingkasanPembayaran
-            periods={[
-              { key: "hari", label: "Hari Ini", orders: ordersHariIniAll },
-              { key: "kemarin", label: "Kemarin", orders: ordersKemarinAll },
-              { key: "bulan", label: "Bulan Ini", orders: ordersBulanIniAll },
-            ]}
-          />
 
           <SectionCard
             title="Omset 7 Hari Terakhir"
@@ -946,6 +997,33 @@ export default function LaporanPage() {
             </p>
           </SectionCard>
 
+          <RingkasanPembayaran
+            periods={[
+              { key: "hari", label: "Hari Ini", orders: ordersHariIniAll },
+              { key: "kemarin", label: "Kemarin", orders: ordersKemarinAll },
+              { key: "bulan", label: "Bulan Ini", orders: ordersBulanIniAll },
+            ]}
+          />
+
+          <section className="grid grid-cols-2 gap-3">
+            <KpiCard
+              label="Total Omset (Semua Waktu)"
+              value={formatRupiah(totalOmset)}
+              subtext="Semua waktu"
+              valueTone="forest"
+            />
+            <KpiCard
+              label="Jumlah Transaksi (Semua Waktu)"
+              value={String(jumlahTransaksi)}
+              subtext="Semua waktu"
+              valueTone="forest"
+            />
+          </section>
+
+          <h2 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)] pt-2">
+            Bulan ini
+          </h2>
+
           {renderKualitasData({
             badge: "Bulan ini",
             ordersList: paidOrdersThisMonth,
@@ -964,19 +1042,45 @@ export default function LaporanPage() {
             </div>
           )}
 
-          {renderRingkasanLaba({
-            title: "Ringkasan Laba, Bulan Ini",
-            subtitle: bulanLabel(currentMonthKey),
-            badge: "Bulan ini",
-            omset: omsetBulanIni,
-            hpp: hppBulanIni,
-            labaKotor: labaKotorBulanIni,
-            marginKotor: marginKotorBulanIni,
-            biaya: totalExpensesBulanIni,
-            pengeluaranKategori: ringkasanBulanIni.pengeluaranKategori,
-            labaBersih: labaBersihBulanIni,
-            marginBersih: marginBersihBulanIni,
-          })}
+          {paidOrdersThisMonth.length === 0 ? (
+            <SectionCard
+              title="Ringkasan Laba, Bulan Ini"
+              subtitle={bulanLabel(currentMonthKey)}
+              badge="Bulan ini"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <p className="text-sm text-[var(--walnut-soft)]">
+                  Bulan baru, belum ada transaksi.
+                </p>
+                {geserBulanKey(currentMonthKey, -1) >= LAPORAN_BULANAN_MULAI && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedMonth(geserBulanKey(currentMonthKey, -1));
+                      setActiveTab("bulanan");
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--forest)] hover:bg-[var(--cream-alt)] shrink-0 self-start sm:self-auto"
+                  >
+                    {`Lihat ${bulanLabel(geserBulanKey(currentMonthKey, -1))}`}
+                  </button>
+                )}
+              </div>
+            </SectionCard>
+          ) : (
+            renderRingkasanLaba({
+              title: "Ringkasan Laba, Bulan Ini",
+              subtitle: bulanLabel(currentMonthKey),
+              badge: "Bulan ini",
+              omset: omsetBulanIni,
+              hpp: hppBulanIni,
+              labaKotor: labaKotorBulanIni,
+              marginKotor: marginKotorBulanIni,
+              biaya: totalExpensesBulanIni,
+              pengeluaranKategori: ringkasanBulanIni.pengeluaranKategori,
+              labaBersih: labaBersihBulanIni,
+              marginBersih: marginBersihBulanIni,
+            })
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <SectionCard
@@ -1027,7 +1131,7 @@ export default function LaporanPage() {
               <button
                 type="button"
                 onClick={() => setShowAddExpense((v) => !v)}
-                className="min-h-[40px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--rust)]"
+                className="min-h-[44px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--rust)]"
               >
                 {showAddExpense ? "Batal" : "+ Tambah Pengeluaran"}
               </button>
@@ -1114,27 +1218,17 @@ export default function LaporanPage() {
 
       {activeTab === "bulanan" && (
         <div className="space-y-5">
-          <SectionCard title="Pilih Bulan" badge="Bulan terpilih">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                aria-label="Pilih bulan laporan"
-                className="w-full sm:flex-1 rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm font-medium min-h-[44px]"
-              >
-                {monthOptions.map((mk) => (
-                  <option key={mk} value={mk}>
-                    {bulanLabel(mk)}
-                  </option>
-                ))}
-              </select>
-              <Link
-                href={`/admin/pengaturan/backup?bulan=${selectedMonth}`}
-                className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--forest)] text-white text-sm font-semibold hover:bg-[var(--forest-dark)] shrink-0 text-center"
-              >
-                Unduh Laporan (PDF, Excel, Gambar)
-              </Link>
-            </div>
+          <SectionCard
+            title="Ekspor Laporan"
+            subtitle={bulanLabel(selectedMonth)}
+            badge="Bulan terpilih"
+          >
+            <Link
+              href={`/admin/pengaturan/backup?bulan=${selectedMonth}`}
+              className="inline-flex w-full sm:w-auto items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--forest)] text-white text-sm font-semibold hover:bg-[var(--forest-dark)] text-center"
+            >
+              Unduh Laporan (PDF, Excel, Gambar)
+            </Link>
           </SectionCard>
 
           {renderKualitasData({
