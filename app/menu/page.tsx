@@ -78,7 +78,7 @@ export default function CustomerMenuPage() {
         </div>
       )}
 
-      <div className="hp-menu-toolbar">
+      <div className="hp-menu-toolbar hp-scroll-away">
         <div className="hp-menu-search relative mb-4">
           <input
             value={search}

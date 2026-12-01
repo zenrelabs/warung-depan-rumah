@@ -185,7 +185,7 @@ export default function AdminOrdersPage() {
         </button>
       </div>
 
-      <div className="sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
+      <div className="hp-scroll-away sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
         <div className="relative">
           <svg
             width={18}

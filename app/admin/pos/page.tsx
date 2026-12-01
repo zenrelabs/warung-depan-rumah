@@ -327,58 +327,59 @@ export default function AdminPosPage() {
         </div>
       )}
 
-      <div className="hp-pos-toolbar sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
-        <div className="hp-pos-search relative">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--walnut-soft)]"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari menu..."
-            aria-label="Cari menu"
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--white)] pl-10 pr-3 py-2.5 text-base md:text-sm"
-          />
-        </div>
-
-        <div className="hp-pos-cats flex gap-2 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {categories.map((c) => {
-            const count = c === "Semua" ? menu.length : menu.filter((m) => m.kategori === c).length;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCategory(c)}
-                className={
-                  "shrink-0 rounded-full px-4 min-h-[40px] text-sm font-semibold border " +
-                  (category === c
-                    ? "bg-[var(--forest)] border-[var(--forest)] text-white"
-                    : "bg-[var(--white)] border-[var(--line)] text-[var(--walnut-soft)]")
-                }
+      <div className="hp-pos-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-x-6 gap-y-0 items-start">
+        <div className="hp-pos-menu-col contents">
+          <div className="hp-pos-toolbar hp-scroll-away lg:col-span-2 sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
+            <div className="hp-pos-search relative">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--walnut-soft)]"
               >
-                {c} <span className="text-xs opacity-80">({count})</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari menu..."
+                aria-label="Cari menu"
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--white)] pl-10 pr-3 py-2.5 text-base md:text-sm"
+              />
+            </div>
 
-      <div className="hp-pos-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start mt-4">
-        <div className="hp-pos-menu-col">
-          {loading ? (
+            <div className="hp-pos-cats flex gap-2 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categories.map((c) => {
+                const count = c === "Semua" ? menu.length : menu.filter((m) => m.kategori === c).length;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCategory(c)}
+                    className={
+                      "shrink-0 rounded-full px-4 min-h-[40px] text-sm font-semibold border " +
+                      (category === c
+                        ? "bg-[var(--forest)] border-[var(--forest)] text-white"
+                        : "bg-[var(--white)] border-[var(--line)] text-[var(--walnut-soft)]")
+                    }
+                  >
+                    {c} <span className="text-xs opacity-80">({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hp-pos-menu-cards mt-4">
+            {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
@@ -512,9 +513,10 @@ export default function AdminPosPage() {
               })}
             </div>
           )}
+          </div>
         </div>
 
-        <div className="hp-pos-cart-col hidden lg:flex flex-col sticky top-[calc(var(--admin-topbar-h)+112px)] hp-pos-cart-desktop-h rounded-xl border border-[var(--line)] bg-[var(--white)]">
+        <div className="hp-pos-cart-col hidden lg:flex lg:mt-4 flex-col sticky top-[calc(var(--admin-topbar-h)+112px)] hp-pos-cart-desktop-h rounded-xl border border-[var(--line)] bg-[var(--white)]">
           <div className="hp-pos-cart-scroll flex-1 min-h-0 flex flex-col">
             <div className="hp-pos-cart-header px-5 py-4 border-b border-[var(--line)] flex items-center justify-between flex-shrink-0">
               <h3 className="font-display text-base font-semibold text-[var(--forest-dark)] flex items-center gap-2">

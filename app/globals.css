@@ -775,3 +775,48 @@ body:has(dialog[open]) {
     font-size: max(1rem, 16px);
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .hp-scroll-away {
+    position: static;
+    top: auto;
+    box-shadow: none;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .hp-menu-toolbar.hp-scroll-away {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .hp-pos-menu-col {
+    display: block;
+    height: 100%;
+    max-height: calc(100vh - var(--admin-topbar-h));
+    max-height: calc(100dvh - var(--admin-topbar-h));
+    padding-top: 0;
+  }
+
+  .hp-pos-toolbar.hp-scroll-away {
+    height: auto;
+    max-height: none;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .hp-pos-menu-cards {
+    margin-top: 0.5rem;
+  }
+
+  .hp-pos-cart-col {
+    margin-top: 0;
+    height: 100%;
+    max-height: calc(100vh - var(--admin-topbar-h));
+    max-height: calc(100dvh - var(--admin-topbar-h));
+  }
+}
