@@ -888,7 +888,7 @@ export default function LaporanPage() {
         </div>
       )}
 
-      <div className="sticky top-0 z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-2.5 bg-[var(--cream)] border-b border-[var(--line)]">
+      <div className="sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-2.5 bg-[var(--cream)] border-b border-[var(--line)]">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-[var(--cream-alt)] p-1 shrink-0">
             <button
@@ -938,7 +938,7 @@ export default function LaporanPage() {
             Hari ini dan 7 hari
           </h2>
 
-          <div ref={laporanTanggalRef}>
+          <div ref={laporanTanggalRef} className="scroll-mt-[calc(var(--admin-topbar-h)+4.5rem)]">
             <LaporanPerTanggal
               orders={orders}
               expenses={expenses}

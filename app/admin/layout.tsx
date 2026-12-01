@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { getMyProfile, getSettings, getOrders } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
+import AdminDrawer from "@/components/AdminDrawer";
 import type { AdminProfile } from "@/lib/types";
 
 const NAV_ITEMS = [
@@ -25,6 +26,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [storeOpen, setStoreOpen] = useState(true);
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [logoUrl, setLogoUrl] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
 
   const isLoginPage = pathname === "/admin/login";
 
@@ -73,6 +77,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [isForbidden, router]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) {
+        setDrawerOpen(false);
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -83,7 +99,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--cream)] text-[var(--walnut-soft)]">
+      <div className="admin-min-h-screen flex items-center justify-center bg-[var(--cream)] text-[var(--walnut-soft)]">
         Memuat...
       </div>
     );
@@ -107,11 +123,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return pathname === href || pathname.startsWith(href + "/");
   }
 
-  return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--cream)]">
-      {/* SIDEBAR - DESKTOP */}
-      <aside className="hidden md:flex w-60 flex-shrink-0 bg-[var(--white)] border-r border-[var(--line)] p-5 flex-col md:sticky md:top-0 md:h-screen md:self-start md:overflow-y-auto">
-        <div className="mb-5 pb-5 border-b border-[var(--line)] flex items-center gap-3">
+  const activeNavLabel = NAV_ITEMS.find((item) => isActive(item.href))?.label ?? "E-Kasir";
+
+  function renderBrandHeader(compact = false) {
+    return (
+      <div className={compact ? "space-y-2.5" : "space-y-4"}>
+        <div
+          className={
+            compact
+              ? "flex items-center gap-2.5"
+              : "pb-5 border-b border-[var(--line)] flex items-center gap-3"
+          }
+        >
           <div className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 bg-[var(--forest-tint)] flex items-center justify-center border border-[var(--line)]">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -120,82 +143,135 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="font-display font-bold text-lg text-[var(--forest-dark)]">W</span>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="font-display font-semibold text-base text-[var(--forest-dark)] leading-tight">
               E-Kasir
             </div>
-            <div className="text-[11px] tracking-wide text-[var(--walnut-soft)] font-medium">
+            <div className="text-[0.6875rem] tracking-wide text-[var(--walnut-soft)] font-medium">
               Warung Depan Rumah
             </div>
           </div>
         </div>
 
-        <span
-          className={`text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full w-fit mb-2 ${
-            storeOpen ? "bg-[var(--green-tint)] text-[var(--green-ok)]" : "bg-[var(--red-tint)] text-[var(--red)]"
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`text-[0.6875rem] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full w-fit ${
+              storeOpen ? "bg-[var(--green-tint)] text-[var(--green-ok)]" : "bg-[var(--red-tint)] text-[var(--red)]"
+            }`}
+          >
+            {storeOpen ? "● Buka" : "● Tutup"}
+          </span>
+
+          <span
+            className={`text-[0.6875rem] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full w-fit ${
+              isSuper ? "bg-[var(--purple-tint)] text-[var(--purple)]" : "bg-[var(--blue-tint)] text-[var(--blue)]"
+            }`}
+          >
+            {isSuper ? "Super Admin" : isKasir ? "Kasir" : "Admin"}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  function renderMenuList(onItemClick?: () => void) {
+    return navItems.map((item) => {
+      const active = isActive(item.href);
+      const showBadge = item.href === "/admin/orders" && pendingOrdersCount > 0;
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          onClick={onItemClick}
+          className={`flex items-center gap-2.5 px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-semibold ${
+            active
+              ? "bg-[var(--forest)] text-white"
+              : "text-[var(--walnut-soft)] hover:bg-[var(--cream-alt)]"
           }`}
         >
-          {storeOpen ? "● Buka" : "● Tutup"}
-        </span>
+          <span className="w-5 text-center">{item.icon}</span>
+          <span className="flex-1">{item.label}</span>
+          {showBadge && (
+            <span
+              className={`text-[0.625rem] font-bold rounded-full min-w-[1.125rem] h-[1.125rem] flex items-center justify-center px-1 ${
+                active ? "bg-white/30 text-white" : "bg-[var(--rust)] text-white"
+              }`}
+            >
+              {pendingOrdersCount}
+            </span>
+          )}
+        </Link>
+      );
+    });
+  }
 
-        <span
-          className={`text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full w-fit mb-4 ${
-            isSuper ? "bg-[var(--purple-tint)] text-[var(--purple)]" : "bg-[var(--blue-tint)] text-[var(--blue)]"
-          }`}
+  function renderAccountFooter() {
+    return (
+      <>
+        <p className="text-xs text-[var(--walnut-soft)] mb-2">
+          Masuk sebagai <br />
+          <b className="text-[var(--walnut)]">{profile?.nama}</b>
+        </p>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full min-h-[44px] rounded-lg border border-[var(--red)] px-3 py-2 text-xs font-semibold text-[var(--red)] hover:bg-[var(--red-tint)] transition-colors"
         >
-          {isSuper ? "Super Admin" : isKasir ? "Kasir" : "Admin"}
-        </span>
+          Keluar
+        </button>
+      </>
+    );
+  }
 
-        <nav className="flex flex-col gap-2 flex-1">
-          {navItems.map((item) => {
-            const active = isActive(item.href);
-            const showBadge = item.href === "/admin/orders" && pendingOrdersCount > 0;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold ${
-                  active
-                    ? "bg-[var(--forest)] text-white"
-                    : "text-[var(--walnut-soft)] hover:bg-[var(--cream-alt)]"
-                }`}
-              >
-                <span className="w-5 text-center">{item.icon}</span>
-                <span className="flex-1">{item.label}</span>
-                {showBadge && (
-                  <span
-                    className={`text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 ${
-                      active ? "bg-white/30 text-white" : "bg-[var(--rust)] text-white"
-                    }`}
-                  >
-                    {pendingOrdersCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+  return (
+    <div className="admin-min-h-screen flex flex-col md:flex-row bg-[var(--cream)]">
+      {/* SIDEBAR - DESKTOP */}
+      <aside className="nav-sidebar-tetap w-56 flex-shrink-0 bg-[var(--white)] border-r border-[var(--line)] p-5 flex-col md:sticky md:top-0 admin-h-screen md:self-start md:overflow-y-auto">
+        <div className="mb-4">{renderBrandHeader()}</div>
+
+        <nav className="flex flex-col gap-2 flex-1">{renderMenuList()}</nav>
 
         <div className="border-t border-[var(--line)] pt-3 mt-2 md:pb-16">
-          <p className="text-xs text-[var(--walnut-soft)] mb-2">
-            Masuk sebagai <br />
-            <b className="text-[var(--walnut)]">{profile.nama}</b>
-          </p>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full rounded-lg border border-[var(--red)] px-3 py-1.5 text-xs font-semibold text-[var(--red)] hover:bg-[var(--red-tint)] transition-colors"
-          >
-            Keluar
-          </button>
+          {renderAccountFooter()}
         </div>
       </aside>
 
-      {/* KONTEN */}
-      <main className="flex-1 min-w-0 pb-20 md:pb-0 overflow-y-auto">{children}</main>
+      {/* KOLOM UTAMA: BILAH ATAS HP LANDSCAPE + KONTEN */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="nav-topbar-hp sticky top-0 h-12 z-20 bg-[var(--cream)] border-b border-[var(--line)] items-center gap-2 shrink-0">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Buka menu"
+            aria-expanded={drawerOpen}
+            className="flex items-center justify-center h-11 w-11 -ml-1.5 rounded-lg text-[var(--walnut)] hover:bg-[var(--cream-alt)] shrink-0"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <span className="font-display font-semibold text-base text-[var(--forest-dark)] truncate">
+            {activeNavLabel}
+          </span>
+        </header>
+
+        <main className="admin-main-hp flex-1 min-w-0 pb-20 md:pb-0">{children}</main>
+      </div>
 
       {/* BOTTOM NAV - MOBILE */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-[var(--white)] border-t border-[var(--line)] flex justify-around py-2 px-1 z-30">
+      <nav className="nav-bottom fixed bottom-0 inset-x-0 bg-[var(--white)] border-t border-[var(--line)] justify-around pt-2 px-1 z-30">
         {navItems.map((item) => {
           const active = isActive(item.href);
           const showBadge = item.href === "/admin/orders" && pendingOrdersCount > 0;
@@ -203,14 +279,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-lg ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[0.625rem] font-semibold px-2 py-1 rounded-lg ${
                 active ? "bg-[var(--forest-tint)] text-[var(--forest-dark)]" : "text-[var(--walnut-soft)]"
               }`}
             >
               <span className="relative">
                 <span className="text-base leading-none">{item.icon}</span>
                 {showBadge && (
-                  <span className="absolute -top-1.5 -right-2.5 bg-[var(--rust)] text-white text-[9px] font-bold rounded-full min-w-[15px] h-[15px] flex items-center justify-center px-1 leading-none">
+                  <span className="absolute -top-1.5 -right-2.5 bg-[var(--rust)] text-white text-[0.5625rem] font-bold rounded-full min-w-[0.9375rem] h-[0.9375rem] flex items-center justify-center px-1 leading-none">
                     {pendingOrdersCount}
                   </span>
                 )}
@@ -220,6 +296,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           );
         })}
       </nav>
+
+      {/* DRAWER - HP LANDSCAPE */}
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={handleCloseDrawer}
+        returnFocusRef={menuButtonRef}
+        header={renderBrandHeader(true)}
+        footer={renderAccountFooter()}
+      >
+        {renderMenuList(handleCloseDrawer)}
+      </AdminDrawer>
     </div>
   );
 }

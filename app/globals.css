@@ -102,3 +102,129 @@ body {
   color: var(--walnut);
   transition: background-color 0.2s ease, color 0.2s ease;
 }
+
+:root {
+  --admin-topbar-h: 0px;
+}
+
+html {
+  scroll-padding-top: var(--admin-topbar-h);
+}
+
+.admin-min-h-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.admin-h-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.nav-sidebar-tetap {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .nav-sidebar-tetap {
+    display: flex;
+  }
+}
+
+.nav-bottom {
+  display: flex;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 48rem) {
+  .nav-bottom {
+    display: none;
+  }
+}
+
+.nav-topbar-hp {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --admin-topbar-h: 3rem;
+  }
+
+  .nav-sidebar-tetap {
+    display: none;
+  }
+
+  .nav-bottom {
+    display: none;
+  }
+
+  .nav-topbar-hp {
+    display: flex;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .admin-main-hp {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+}
+
+.admin-drawer-dialog {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  overflow: hidden;
+}
+
+.admin-drawer-dialog[open] {
+  display: flex;
+}
+
+.admin-drawer-dialog::backdrop {
+  background-color: color-mix(in srgb, var(--walnut) 55%, transparent);
+}
+
+.admin-drawer-panel {
+  width: min(17rem, 75vw);
+  height: 100vh;
+  height: 100dvh;
+  background-color: var(--cream);
+  border-right: 1px solid var(--line);
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes admin-drawer-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.admin-drawer-dialog[open] .admin-drawer-panel {
+  animation: admin-drawer-slide-in 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-drawer-dialog[open] .admin-drawer-panel {
+    animation: none;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
