@@ -45,7 +45,9 @@ export const PALET_NETRAL = {
   garis: "#E4D9C2",
   zebra: "#F6EFE2",
   hijauNaik: "#3E7A46",
+  hijauLatar: "#E4EFE5",
   merahTurun: "#B23A34",
+  merahLatar: "#F5E2E1",
   peringatanLatar: "#F3E6C4",
   peringatanTeks: "#B5811E",
 } as const;

@@ -1,25 +1,48 @@
-import { formatJamMenitWita } from "@/lib/laporan";
+import { formatJamMenitWita, hariIniWita } from "@/lib/laporan";
+import {
+  buatRekapBulanan,
+  buatRingkasanBulanan,
+  type StatusKeuangan,
+} from "@/lib/ringkasan";
 import type { DataBackup } from "@/lib/ekspor/ambil-data";
+import { buatKesimpulan, formatRupiah } from "@/lib/ekspor/kesimpulan";
 import {
   FORMAT_ANGKA,
+  FORMAT_PERSEN,
   FORMAT_RUPIAH,
   FORMAT_TANGGAL,
   FORMAT_WAKTU,
   aturCetakA4,
   aturLebarKolom,
+  borderTipis,
   gayaBarisData,
   gayaBarisHeader,
+  gayaBarisTotal,
   hexKeArgb,
   paletDariTema,
   sekarangExcelWita,
   tanggalExcelWita,
+  type PaletLengkap,
 } from "@/lib/ekspor/palet";
 import type { InfoToko } from "@/lib/ekspor/xlsx-laporan";
+
+const BULAN_MULAI = "2026-09";
+
+function warnaStatusExcel(status: StatusKeuangan, palet: PaletLengkap) {
+  if (status === "UNTUNG") {
+    return { teks: palet.hijauNaik, latar: palet.hijauLatar };
+  }
+  if (status === "RUGI") {
+    return { teks: palet.merahTurun, latar: palet.merahLatar };
+  }
+  return { teks: palet.peringatanTeks, latar: palet.peringatanLatar };
+}
 
 export async function buatXlsxBackupLengkap(
   data: DataBackup,
   toko: InfoToko,
-  themeColor?: string
+  themeColor?: string,
+  logoDataUrl?: string | null
 ): Promise<{ blob: Blob; jumlah: Record<string, number> }> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
@@ -35,7 +58,35 @@ export async function buatXlsxBackupLengkap(
     jumlahItemPesanan += o.items.length;
   }
 
+  const hariIni = hariIniWita();
+  const bulanBerjalanKey = hariIni.slice(0, 7);
+  const bulanSampai = bulanBerjalanKey >= BULAN_MULAI ? bulanBerjalanKey : BULAN_MULAI;
+
+  const rekap = buatRekapBulanan({
+    orders: data.orders,
+    expenses: data.expenses,
+    menuModalMap: data.menuModal,
+    orderModalMap: data.orderModal,
+    bulanSampai,
+    bulanMulai: BULAN_MULAI,
+  });
+
+  const ringkasanBerjalan = buatRingkasanBulanan({
+    orders: data.orders,
+    expenses: data.expenses,
+    menuModalMap: data.menuModal,
+    orderModalMap: data.orderModal,
+    bulanKey: bulanBerjalanKey,
+    bulanMulai: BULAN_MULAI,
+  });
+
+  const kesimpulanBerjalan = buatKesimpulan(ringkasanBerjalan, {
+    berjalan: true,
+    tanggalHariIni: hariIni,
+  });
+
   const jumlah: Record<string, number> = {
+    "Rekap Bulanan": rekap.length,
     Pesanan: data.orders.length,
     "Item Pesanan": jumlahItemPesanan,
     Menu: data.menu.length,
@@ -46,7 +97,426 @@ export async function buatXlsxBackupLengkap(
     Staf: data.staf.length,
   };
 
-  // 1. Lembar Info
+  // 1. Lembar Rekap Bulanan (lembar pertama & aktif)
+  const wsRekap = wb.addWorksheet("Rekap Bulanan");
+
+  let logoDipasang = false;
+  if (logoDataUrl && logoDataUrl.startsWith("data:image/png;base64,")) {
+    try {
+      const base64 = logoDataUrl.slice("data:image/png;base64,".length);
+      if (base64.length > 0) {
+        const imageId = wb.addImage({ base64, extension: "png" });
+        wsRekap.addImage(imageId, {
+          tl: { col: 0.15, row: 0.15 },
+          ext: { width: 48, height: 48 },
+        });
+        logoDipasang = true;
+      }
+    } catch {
+      logoDipasang = false;
+    }
+  }
+
+  const kopCol = logoDipasang ? 2 : 1;
+  const rowKopNama = wsRekap.addRow([]);
+  rowKopNama.height = 20;
+  rowKopNama.getCell(kopCol).value = (toko.nama || "Warung Depan Rumah").toUpperCase();
+  rowKopNama.getCell(kopCol).font = {
+    name: "Calibri",
+    size: 15,
+    bold: true,
+    color: { argb: hexKeArgb(palet.aksenGelap) },
+  };
+
+  const rowKopJudul = wsRekap.addRow([]);
+  rowKopJudul.height = 18;
+  rowKopJudul.getCell(kopCol).value = "Rekap Keuangan Bulanan";
+  rowKopJudul.getCell(kopCol).font = {
+    name: "Calibri",
+    size: 12,
+    bold: true,
+    color: { argb: hexKeArgb(palet.aksen) },
+  };
+
+  const rowKopDibuat = wsRekap.addRow([]);
+  rowKopDibuat.height = 18;
+  rowKopDibuat.getCell(kopCol).value = "Dibuat pada (WITA):";
+  rowKopDibuat.getCell(kopCol).font = {
+    name: "Calibri",
+    size: 10,
+    color: { argb: hexKeArgb(palet.teksLembut) },
+  };
+  rowKopDibuat.getCell(kopCol + 1).value = sekarangExcelWita();
+  rowKopDibuat.getCell(kopCol + 1).numFmt = FORMAT_WAKTU;
+  rowKopDibuat.getCell(kopCol + 1).font = {
+    name: "Calibri",
+    size: 10,
+    color: { argb: hexKeArgb(palet.teksLembut) },
+  };
+
+  wsRekap.addRow([]);
+
+  const bulanLengkap = rekap.filter((item) => item.bulanKey < bulanBerjalanKey);
+  let kalimatTambahan = "";
+  if (bulanLengkap.length > 0) {
+    const rataLabaLengkap =
+      bulanLengkap.reduce((sum, item) => sum + item.labaBersih, 0) / bulanLengkap.length;
+    const selisih = ringkasanBerjalan.labaBersih - rataLabaLengkap;
+    if (selisih > 0) {
+      kalimatTambahan = ` Laba bersih bulan berjalan lebih tinggi ${formatRupiah(selisih)} dibanding rata-rata bulan lengkap sebelumnya (${formatRupiah(rataLabaLengkap)}).`;
+    } else if (selisih < 0) {
+      kalimatTambahan = ` Laba bersih bulan berjalan lebih rendah ${formatRupiah(Math.abs(selisih))} dibanding rata-rata bulan lengkap sebelumnya (${formatRupiah(rataLabaLengkap)}).`;
+    } else {
+      kalimatTambahan = ` Laba bersih bulan berjalan sama dengan rata-rata bulan lengkap sebelumnya (${formatRupiah(rataLabaLengkap)}).`;
+    }
+  }
+
+  const teksKesimpulanRekap = `${kesimpulanBerjalan.kalimat}${kalimatTambahan}`;
+  const warnaKesimpulan = warnaStatusExcel(kesimpulanBerjalan.status, palet);
+  const rowKesimpulanRekap = wsRekap.addRow([""]);
+  wsRekap.mergeCells(rowKesimpulanRekap.number, 1, rowKesimpulanRekap.number, 10);
+  const cellKesimpulanRekap = rowKesimpulanRekap.getCell(1);
+  cellKesimpulanRekap.value = {
+    richText: [
+      {
+        text: `[${kesimpulanBerjalan.status}] `,
+        font: {
+          name: "Calibri",
+          size: 10.5,
+          bold: true,
+          color: { argb: hexKeArgb(warnaKesimpulan.teks) },
+        },
+      },
+      {
+        text: teksKesimpulanRekap,
+        font: {
+          name: "Calibri",
+          size: 10,
+          color: { argb: hexKeArgb(palet.teks) },
+        },
+      },
+    ],
+  };
+  cellKesimpulanRekap.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+  for (let c = 1; c <= 10; c++) {
+    const cell = rowKesimpulanRekap.getCell(c);
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: hexKeArgb(warnaKesimpulan.latar) },
+    };
+    cell.border = borderTipis(palet);
+  }
+  const barisKesimpulan = Math.max(2, Math.ceil(teksKesimpulanRekap.length / 135));
+  rowKesimpulanRekap.height = barisKesimpulan * 15 + 8;
+
+  wsRekap.addRow([]);
+
+  const hdrRekap = wsRekap.addRow([
+    "Bulan",
+    "Transaksi",
+    "Omset",
+    "HPP",
+    "Laba Kotor",
+    "Biaya Operasional",
+    "Laba Bersih",
+    "Margin Bersih",
+    "Perubahan Omset vs Bulan Lalu",
+    "Status",
+  ]);
+  gayaBarisHeader(hdrRekap, 10, palet);
+  const headerRekapRowNum = hdrRekap.number;
+  const startDataRow = headerRekapRowNum + 1;
+
+  let totTrx = 0;
+  let totOmset = 0;
+  let totHpp = 0;
+  let totBiaya = 0;
+
+  rekap.forEach((item, idx) => {
+    const isBerjalan = item.bulanKey === bulanBerjalanKey;
+    const rowNum = startDataRow + idx;
+    const marginFraksi = item.omset > 0 ? item.labaBersih / item.omset : 0;
+
+    const row = wsRekap.addRow([
+      isBerjalan ? `${item.label} (berjalan)` : item.label,
+      item.jumlahTransaksi,
+      item.omset,
+      item.hpp,
+      { formula: `C${rowNum}-D${rowNum}`, result: item.labaKotor },
+      item.biaya,
+      { formula: `E${rowNum}-F${rowNum}`, result: item.labaBersih },
+      { formula: `IF(C${rowNum}>0,G${rowNum}/C${rowNum},0)`, result: marginFraksi },
+      item.persenOmsetDariBulanLalu !== null ? item.persenOmsetDariBulanLalu / 100 : "-",
+      item.status,
+    ]);
+
+    gayaBarisData(row, 10, palet, idx % 2 === 1, isBerjalan ? palet.tint : undefined);
+    if (isBerjalan) {
+      row.getCell(1).font = {
+        name: "Calibri",
+        size: 10.5,
+        bold: true,
+        color: { argb: hexKeArgb(palet.aksenGelap) },
+      };
+    }
+
+    row.getCell(2).numFmt = FORMAT_ANGKA;
+    row.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+    for (const c of [3, 4, 5, 6, 7]) {
+      row.getCell(c).numFmt = FORMAT_RUPIAH;
+      row.getCell(c).alignment = { vertical: "middle", horizontal: "right" };
+    }
+    if (item.labaBersih < 0) {
+      row.getCell(7).font = {
+        name: "Calibri",
+        size: 10.5,
+        bold: true,
+        color: { argb: hexKeArgb(palet.merahTurun) },
+      };
+    }
+
+    row.getCell(8).numFmt = FORMAT_PERSEN;
+    row.getCell(8).alignment = { vertical: "middle", horizontal: "right" };
+
+    if (item.persenOmsetDariBulanLalu !== null) {
+      row.getCell(9).numFmt = FORMAT_PERSEN;
+      row.getCell(9).alignment = { vertical: "middle", horizontal: "right" };
+    } else {
+      row.getCell(9).alignment = { vertical: "middle", horizontal: "center" };
+    }
+
+    const stWarna = warnaStatusExcel(item.status, palet);
+    row.getCell(10).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: hexKeArgb(stWarna.latar) },
+    };
+    row.getCell(10).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(stWarna.teks) },
+    };
+    row.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+
+    totTrx += item.jumlahTransaksi;
+    totOmset += item.omset;
+    totHpp += item.hpp;
+    totBiaya += item.biaya;
+  });
+
+  const endDataRow = startDataRow + rekap.length - 1;
+  const totRowNum = endDataRow + 1;
+  const totLabaKotor = totOmset - totHpp;
+  const totLabaBersih = totLabaKotor - totBiaya;
+  const totMargin = totOmset > 0 ? totLabaBersih / totOmset : 0;
+  const totStatus: StatusKeuangan =
+    totLabaBersih > 0 ? "UNTUNG" : totLabaBersih < 0 ? "RUGI" : "IMPAS";
+
+  const rowTotal = wsRekap.addRow([
+    "Total",
+    { formula: `SUM(B${startDataRow}:B${endDataRow})`, result: totTrx },
+    { formula: `SUM(C${startDataRow}:C${endDataRow})`, result: totOmset },
+    { formula: `SUM(D${startDataRow}:D${endDataRow})`, result: totHpp },
+    { formula: `C${totRowNum}-D${totRowNum}`, result: totLabaKotor },
+    { formula: `SUM(F${startDataRow}:F${endDataRow})`, result: totBiaya },
+    { formula: `E${totRowNum}-F${totRowNum}`, result: totLabaBersih },
+    { formula: `IF(C${totRowNum}>0,G${totRowNum}/C${totRowNum},0)`, result: totMargin },
+    "-",
+    totStatus,
+  ]);
+  gayaBarisTotal(rowTotal, 10, palet);
+  rowTotal.getCell(2).numFmt = FORMAT_ANGKA;
+  rowTotal.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+  for (const c of [3, 4, 5, 6, 7]) {
+    rowTotal.getCell(c).numFmt = FORMAT_RUPIAH;
+    rowTotal.getCell(c).alignment = { vertical: "middle", horizontal: "right" };
+  }
+  rowTotal.getCell(8).numFmt = FORMAT_PERSEN;
+  rowTotal.getCell(8).alignment = { vertical: "middle", horizontal: "right" };
+  rowTotal.getCell(9).alignment = { vertical: "middle", horizontal: "center" };
+  const totStWarna = warnaStatusExcel(totStatus, palet);
+  rowTotal.getCell(10).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: hexKeArgb(totStWarna.latar) },
+  };
+  rowTotal.getCell(10).font = {
+    name: "Calibri",
+    size: 11,
+    bold: true,
+    color: { argb: hexKeArgb(totStWarna.teks) },
+  };
+  rowTotal.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+
+  // Baris Rata-rata per bulan lengkap
+  const completeEndRow = startDataRow + bulanLengkap.length - 1;
+  if (bulanLengkap.length > 0 && completeEndRow >= startDataRow) {
+    const cnt = bulanLengkap.length;
+    const avgTrx = bulanLengkap.reduce((s, x) => s + x.jumlahTransaksi, 0) / cnt;
+    const avgOmset = bulanLengkap.reduce((s, x) => s + x.omset, 0) / cnt;
+    const avgHpp = bulanLengkap.reduce((s, x) => s + x.hpp, 0) / cnt;
+    const avgLabaKotor = avgOmset - avgHpp;
+    const avgBiaya = bulanLengkap.reduce((s, x) => s + x.biaya, 0) / cnt;
+    const avgLabaBersih = avgLabaKotor - avgBiaya;
+    const avgMargin = avgOmset > 0 ? avgLabaBersih / avgOmset : 0;
+    const avgStatus: StatusKeuangan =
+      avgLabaBersih > 0 ? "UNTUNG" : avgLabaBersih < 0 ? "RUGI" : "IMPAS";
+    const avgRowNum = totRowNum + 1;
+
+    const rowAvg = wsRekap.addRow([
+      "Rata-rata per bulan lengkap",
+      { formula: `AVERAGE(B${startDataRow}:B${completeEndRow})`, result: avgTrx },
+      { formula: `AVERAGE(C${startDataRow}:C${completeEndRow})`, result: avgOmset },
+      { formula: `AVERAGE(D${startDataRow}:D${completeEndRow})`, result: avgHpp },
+      { formula: `C${avgRowNum}-D${avgRowNum}`, result: avgLabaKotor },
+      { formula: `AVERAGE(F${startDataRow}:F${completeEndRow})`, result: avgBiaya },
+      { formula: `E${avgRowNum}-F${avgRowNum}`, result: avgLabaBersih },
+      { formula: `IF(C${avgRowNum}>0,G${avgRowNum}/C${avgRowNum},0)`, result: avgMargin },
+      "-",
+      avgStatus,
+    ]);
+    gayaBarisData(rowAvg, 10, palet, false);
+    rowAvg.getCell(1).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.teks) },
+    };
+    rowAvg.getCell(2).numFmt = "0.0";
+    rowAvg.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+    for (const c of [3, 4, 5, 6, 7]) {
+      rowAvg.getCell(c).numFmt = FORMAT_RUPIAH;
+      rowAvg.getCell(c).alignment = { vertical: "middle", horizontal: "right" };
+    }
+    rowAvg.getCell(8).numFmt = FORMAT_PERSEN;
+    rowAvg.getCell(8).alignment = { vertical: "middle", horizontal: "right" };
+    rowAvg.getCell(9).alignment = { vertical: "middle", horizontal: "center" };
+    const avgStWarna = warnaStatusExcel(avgStatus, palet);
+    rowAvg.getCell(10).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: hexKeArgb(avgStWarna.latar) },
+    };
+    rowAvg.getCell(10).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(avgStWarna.teks) },
+    };
+    rowAvg.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+  } else {
+    const rowAvg = wsRekap.addRow([
+      "Rata-rata per bulan lengkap",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+    ]);
+    gayaBarisData(rowAvg, 10, palet, false);
+    rowAvg.getCell(1).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.teks) },
+    };
+    for (let c = 2; c <= 10; c++) {
+      rowAvg.getCell(c).alignment = { vertical: "middle", horizontal: "center" };
+    }
+  }
+
+  // Baris highlight bulan terbaik & terendah
+  const adaBulanDenganOmset = rekap.some((x) => x.omset > 0);
+  const bulanOmsetTertinggi = adaBulanDenganOmset
+    ? rekap.reduce((best, cur) => (cur.omset > best.omset ? cur : best), rekap[0])
+    : null;
+
+  const bulanLabaTertinggi =
+    rekap.length > 0
+      ? rekap.reduce((best, cur) => (cur.labaBersih > best.labaBersih ? cur : best), rekap[0])
+      : null;
+
+  const bulanLabaTerendah =
+    rekap.length > 0
+      ? rekap.reduce((worst, cur) => (cur.labaBersih < worst.labaBersih ? cur : worst), rekap[0])
+      : null;
+
+  const barisSorotan: {
+    judul: string;
+    labelBulan: string;
+    colNilai: number;
+    nilai: number | null;
+  }[] = [
+    {
+      judul: "Bulan Omset Tertinggi",
+      labelBulan: bulanOmsetTertinggi ? bulanOmsetTertinggi.label : "-",
+      colNilai: 3,
+      nilai: bulanOmsetTertinggi ? bulanOmsetTertinggi.omset : null,
+    },
+    {
+      judul: "Bulan Laba Bersih Tertinggi",
+      labelBulan: bulanLabaTertinggi ? bulanLabaTertinggi.label : "-",
+      colNilai: 7,
+      nilai: bulanLabaTertinggi ? bulanLabaTertinggi.labaBersih : null,
+    },
+    {
+      judul: "Bulan Laba Bersih Terendah",
+      labelBulan: bulanLabaTerendah ? bulanLabaTerendah.label : "-",
+      colNilai: 7,
+      nilai: bulanLabaTerendah ? bulanLabaTerendah.labaBersih : null,
+    },
+  ];
+
+  barisSorotan.forEach((s, idx) => {
+    const cells: (string | number)[] = Array(10).fill("");
+    cells[0] = s.judul;
+    cells[1] = s.labelBulan;
+    cells[s.colNilai - 1] = s.nilai !== null ? s.nilai : "-";
+    const row = wsRekap.addRow(cells);
+    gayaBarisData(row, 10, palet, idx % 2 === 1);
+    row.getCell(1).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.teks) },
+    };
+    if (s.nilai !== null) {
+      row.getCell(s.colNilai).numFmt = FORMAT_RUPIAH;
+      row.getCell(s.colNilai).alignment = { vertical: "middle", horizontal: "right" };
+      row.getCell(s.colNilai).font = {
+        name: "Calibri",
+        size: 10.5,
+        bold: true,
+        color: {
+          argb: hexKeArgb(s.nilai < 0 ? palet.merahTurun : palet.aksenGelap),
+        },
+      };
+    } else {
+      row.getCell(s.colNilai).alignment = { vertical: "middle", horizontal: "center" };
+    }
+  });
+
+  aturLebarKolom(wsRekap, {
+    1: 27,
+    2: 14,
+    3: 18,
+    4: 18,
+    5: 18,
+    6: 18,
+    7: 18,
+    8: 15,
+    9: 24,
+    10: 12,
+  });
+  aturCetakA4(wsRekap, "landscape", headerRekapRowNum, 10, true, false);
+
+  // 2. Lembar Info
   const wsInfo = wb.addWorksheet("Info");
   const kop = wsInfo.addRow([(toko.nama || "Warung Depan Rumah").toUpperCase()]);
   kop.getCell(1).font = {

@@ -1,4 +1,6 @@
+import { hariIniWita } from "@/lib/laporan";
 import type { RingkasanBulanan } from "@/lib/ringkasan";
+import { buatKesimpulan } from "@/lib/ekspor/kesimpulan";
 import {
   FORMAT_ANGKA,
   FORMAT_PERSEN,
@@ -7,6 +9,7 @@ import {
   FORMAT_WAKTU,
   aturCetakA4,
   aturLebarKolom,
+  borderTipis,
   gayaBarisData,
   gayaBarisHeader,
   gayaBarisTotal,
@@ -89,6 +92,68 @@ export async function buatXlsxLaporanBulanan(
     size: 10,
     color: { argb: hexKeArgb(palet.teksLembut) },
   };
+
+  const hariIni = hariIniWita();
+  const kesimpulan = buatKesimpulan(r, {
+    berjalan: r.bulanKey === hariIni.slice(0, 7),
+    tanggalHariIni: hariIni,
+  });
+  const warnaStatusTeks =
+    kesimpulan.status === "UNTUNG"
+      ? palet.hijauNaik
+      : kesimpulan.status === "RUGI"
+        ? palet.merahTurun
+        : palet.peringatanTeks;
+  const warnaStatusLatar =
+    kesimpulan.status === "UNTUNG"
+      ? palet.hijauLatar
+      : kesimpulan.status === "RUGI"
+        ? palet.merahLatar
+        : palet.peringatanLatar;
+
+  wsRingkasan.addRow([]);
+  const isiKesimpulan = kesimpulan.catatan
+    ? `${kesimpulan.kalimat} Catatan: ${kesimpulan.catatan}`
+    : kesimpulan.kalimat;
+  const rowKesimpulan = wsRingkasan.addRow([""]);
+  wsRingkasan.mergeCells(rowKesimpulan.number, 1, rowKesimpulan.number, 3);
+  const selKesimpulan = rowKesimpulan.getCell(1);
+  selKesimpulan.value = {
+    richText: [
+      {
+        text: `[${kesimpulan.status}] `,
+        font: {
+          name: "Calibri",
+          size: 10.5,
+          bold: true,
+          color: { argb: hexKeArgb(warnaStatusTeks) },
+        },
+      },
+      {
+        text: isiKesimpulan,
+        font: {
+          name: "Calibri",
+          size: 10,
+          color: { argb: hexKeArgb(palet.teks) },
+        },
+      },
+    ],
+  };
+  selKesimpulan.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+  for (let c = 1; c <= 3; c++) {
+    const cell = rowKesimpulan.getCell(c);
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: hexKeArgb(warnaStatusLatar) },
+    };
+    cell.border = borderTipis(palet);
+  }
+  const perkiraanBaris = Math.max(
+    2,
+    Math.ceil((kesimpulan.status.length + 3 + isiKesimpulan.length) / 68)
+  );
+  rowKesimpulan.height = perkiraanBaris * 15 + 8;
 
   wsRingkasan.addRow([]);
   const subKeuangan = wsRingkasan.addRow(["Ringkasan Keuangan"]);

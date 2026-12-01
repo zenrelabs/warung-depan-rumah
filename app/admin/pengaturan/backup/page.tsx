@@ -12,8 +12,11 @@ import {
 } from "@/lib/ekspor/ambil-data";
 import { buatXlsxLaporanBulanan, type InfoToko } from "@/lib/ekspor/xlsx-laporan";
 import { buatXlsxBackupLengkap } from "@/lib/ekspor/xlsx-backup";
+import { buatPdfLaporanBulanan } from "@/lib/ekspor/pdf-laporan";
+import { muatLogoPng } from "@/lib/ekspor/logo";
 import {
   namaFileBackupXlsx,
+  namaFileLaporanPdf,
   namaFileLaporanXlsx,
   unduhBlob,
 } from "@/lib/ekspor/unduh";
@@ -32,6 +35,7 @@ const BULAN_MULAI = "2026-09";
 function ekstrakInfoToko(settingsList: { key: string; value: string | null }[]): {
   toko: InfoToko;
   themeColor?: string;
+  logoUrl?: string;
 } {
   const s: Settings = {};
   for (const row of settingsList) {
@@ -45,7 +49,63 @@ function ekstrakInfoToko(settingsList: { key: string; value: string | null }[]):
       instagram: s.StoreIG || undefined,
     },
     themeColor: s.ThemeColor || undefined,
+    logoUrl: s.StoreLogoUrl || undefined,
   };
+}
+
+async function muatDataLaporanBulanan(bulanKey: string) {
+  const [orders, expenses, menuModalRows, orderModalRows, settingsRows] =
+    await Promise.all([
+      ambilSemuaBaris<Order>("orders", ORDER_COLUMNS_NO_TOKEN, [
+        { kolom: "created_at", ascending: false },
+        { kolom: "id", ascending: false },
+      ]),
+      ambilSemuaBaris<Expense>("expenses", "*", [
+        { kolom: "tanggal", ascending: false },
+        { kolom: "id", ascending: false },
+      ]),
+      ambilSemuaBaris<{ menu_id: number; harga_modal: number | null }>(
+        "menu_modal",
+        "menu_id, harga_modal",
+        [{ kolom: "menu_id", ascending: true }]
+      ),
+      ambilSemuaBaris<{ order_id: number; modal_per_item: Record<string, number> | null }>(
+        "order_modal",
+        "order_id, modal_per_item",
+        [{ kolom: "order_id", ascending: true }]
+      ),
+      ambilSemuaBaris<{ key: string; value: string | null }>(
+        "settings",
+        "key, value",
+        [{ kolom: "key", ascending: true }]
+      ),
+    ]);
+
+  const menuModalMap: MenuModalMap = {};
+  for (const row of menuModalRows) {
+    if (row.harga_modal !== null && row.harga_modal !== undefined) {
+      menuModalMap[Number(row.menu_id)] = Number(row.harga_modal);
+    }
+  }
+
+  const orderModalMap: OrderModalMap = {};
+  for (const row of orderModalRows) {
+    if (row.modal_per_item && typeof row.modal_per_item === "object") {
+      orderModalMap[Number(row.order_id)] = row.modal_per_item;
+    }
+  }
+
+  const { toko, themeColor, logoUrl } = ekstrakInfoToko(settingsRows);
+  const ringkasan = buatRingkasanBulanan({
+    orders,
+    expenses,
+    menuModalMap,
+    orderModalMap,
+    bulanKey,
+    bulanMulai: BULAN_MULAI,
+  });
+
+  return { ringkasan, toko, themeColor, logoUrl };
 }
 
 export default function BackupDanLaporanPage() {
@@ -56,6 +116,7 @@ export default function BackupDanLaporanPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
 
   const [unduhLaporanLoading, setUnduhLaporanLoading] = useState(false);
+  const [unduhPdfLoading, setUnduhPdfLoading] = useState(false);
   const [unduhBackupLoading, setUnduhBackupLoading] = useState(false);
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [pesanSukses, setPesanSukses] = useState<string | null>(null);
@@ -89,57 +150,7 @@ export default function BackupDanLaporanPage() {
     setPesanError(null);
     setPesanSukses(null);
     try {
-      const [orders, expenses, menuModalRows, orderModalRows, settingsRows] =
-        await Promise.all([
-          ambilSemuaBaris<Order>("orders", ORDER_COLUMNS_NO_TOKEN, [
-            { kolom: "created_at", ascending: false },
-            { kolom: "id", ascending: false },
-          ]),
-          ambilSemuaBaris<Expense>("expenses", "*", [
-            { kolom: "tanggal", ascending: false },
-            { kolom: "id", ascending: false },
-          ]),
-          ambilSemuaBaris<{ menu_id: number; harga_modal: number | null }>(
-            "menu_modal",
-            "menu_id, harga_modal",
-            [{ kolom: "menu_id", ascending: true }]
-          ),
-          ambilSemuaBaris<{ order_id: number; modal_per_item: Record<string, number> | null }>(
-            "order_modal",
-            "order_id, modal_per_item",
-            [{ kolom: "order_id", ascending: true }]
-          ),
-          ambilSemuaBaris<{ key: string; value: string | null }>(
-            "settings",
-            "key, value",
-            [{ kolom: "key", ascending: true }]
-          ),
-        ]);
-
-      const menuModalMap: MenuModalMap = {};
-      for (const row of menuModalRows) {
-        if (row.harga_modal !== null && row.harga_modal !== undefined) {
-          menuModalMap[Number(row.menu_id)] = Number(row.harga_modal);
-        }
-      }
-
-      const orderModalMap: OrderModalMap = {};
-      for (const row of orderModalRows) {
-        if (row.modal_per_item && typeof row.modal_per_item === "object") {
-          orderModalMap[Number(row.order_id)] = row.modal_per_item;
-        }
-      }
-
-      const { toko, themeColor } = ekstrakInfoToko(settingsRows);
-      const ringkasan = buatRingkasanBulanan({
-        orders,
-        expenses,
-        menuModalMap,
-        orderModalMap,
-        bulanKey: selectedMonth,
-        bulanMulai: BULAN_MULAI,
-      });
-
+      const { ringkasan, toko, themeColor } = await muatDataLaporanBulanan(selectedMonth);
       const blob = await buatXlsxLaporanBulanan(ringkasan, toko, themeColor);
       unduhBlob(blob, namaFileLaporanXlsx(toko.nama, selectedMonth));
       setPesanSukses(`Laporan ${bulanLabel(selectedMonth)} berhasil diunduh.`);
@@ -154,14 +165,42 @@ export default function BackupDanLaporanPage() {
     }
   }
 
+  async function handleUnduhLaporanPdf() {
+    setUnduhPdfLoading(true);
+    setPesanError(null);
+    setPesanSukses(null);
+    try {
+      const { ringkasan, toko, themeColor, logoUrl } =
+        await muatDataLaporanBulanan(selectedMonth);
+      const logoDataUrl = await muatLogoPng(logoUrl);
+      const blob = await buatPdfLaporanBulanan(ringkasan, toko, themeColor, logoDataUrl);
+      unduhBlob(blob, namaFileLaporanPdf(toko.nama, selectedMonth));
+      setPesanSukses(`Laporan PDF ${bulanLabel(selectedMonth)} berhasil diunduh.`);
+    } catch (err) {
+      console.error(err);
+      setPesanError(
+        "Gagal menyiapkan laporan PDF: " +
+          ((err as { message?: string })?.message || "Coba lagi.")
+      );
+    } finally {
+      setUnduhPdfLoading(false);
+    }
+  }
+
   async function handleUnduhBackupXlsx() {
     setUnduhBackupLoading(true);
     setPesanError(null);
     setPesanSukses(null);
     try {
       const data = await ambilDataBackup();
-      const { toko, themeColor } = ekstrakInfoToko(data.settings);
-      const { blob, jumlah } = await buatXlsxBackupLengkap(data, toko, themeColor);
+      const { toko, themeColor, logoUrl } = ekstrakInfoToko(data.settings);
+      const logoDataUrl = await muatLogoPng(logoUrl);
+      const { blob, jumlah } = await buatXlsxBackupLengkap(
+        data,
+        toko,
+        themeColor,
+        logoDataUrl
+      );
       unduhBlob(blob, namaFileBackupXlsx(toko.nama, hariIniWita()));
       setRingkasanBackup(jumlah);
       setPesanSukses("Backup lengkap berhasil diunduh.");
@@ -257,7 +296,7 @@ export default function BackupDanLaporanPage() {
           <button
             type="button"
             onClick={handleUnduhLaporanXlsx}
-            disabled={unduhLaporanLoading || unduhBackupLoading}
+            disabled={unduhLaporanLoading || unduhPdfLoading || unduhBackupLoading}
             className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--forest)] text-white text-sm font-semibold hover:bg-[var(--forest-dark)] disabled:opacity-50"
           >
             {unduhLaporanLoading ? "Menyiapkan..." : "Spreadsheet (XLSX)"}
@@ -265,11 +304,11 @@ export default function BackupDanLaporanPage() {
 
           <button
             type="button"
-            disabled
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--cream-alt)] text-[var(--walnut-soft)] text-sm font-semibold opacity-60 cursor-not-allowed flex flex-col items-center justify-center leading-tight"
+            onClick={handleUnduhLaporanPdf}
+            disabled={unduhLaporanLoading || unduhPdfLoading || unduhBackupLoading}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--forest)] bg-[var(--white)] text-[var(--forest)] text-sm font-semibold hover:bg-[var(--cream-alt)] disabled:opacity-50"
           >
-            <span>PDF</span>
-            <span className="text-[11px] font-normal">Segera hadir</span>
+            {unduhPdfLoading ? "Menyiapkan..." : "PDF"}
           </button>
 
           <button
@@ -294,7 +333,7 @@ export default function BackupDanLaporanPage() {
         <button
           type="button"
           onClick={handleUnduhBackupXlsx}
-          disabled={unduhBackupLoading || unduhLaporanLoading}
+          disabled={unduhBackupLoading || unduhLaporanLoading || unduhPdfLoading}
           className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--rust)] text-white text-sm font-semibold hover:bg-[var(--rust-dark)] disabled:opacity-50"
         >
           {unduhBackupLoading ? "Menyiapkan..." : "Unduh Backup Lengkap (XLSX)"}

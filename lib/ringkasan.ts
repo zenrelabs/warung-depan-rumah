@@ -265,3 +265,76 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     produkModalBelumDiisi: Array.from(missingNames),
   };
 }
+
+export type StatusKeuangan = "UNTUNG" | "RUGI" | "IMPAS";
+
+export type RekapBulananItem = {
+  bulanKey: string;
+  label: string;
+  jumlahTransaksi: number;
+  omset: number;
+  hpp: number;
+  labaKotor: number;
+  biaya: number;
+  labaBersih: number;
+  marginBersih: number;
+  persenOmsetDariBulanLalu: number | null;
+  status: StatusKeuangan;
+};
+
+export type BuatRekapInput = {
+  orders: Order[];
+  expenses: Expense[];
+  menuModalMap: MenuModalMap;
+  orderModalMap: OrderModalMap;
+  bulanSampai: string;
+  bulanMulai?: string;
+};
+
+export function buatRekapBulanan(input: BuatRekapInput): RekapBulananItem[] {
+  const {
+    orders,
+    expenses,
+    menuModalMap,
+    orderModalMap,
+    bulanSampai,
+    bulanMulai = "2026-09",
+  } = input;
+
+  const hasil: RekapBulananItem[] = [];
+  let cur = bulanMulai;
+  let langkah = 0;
+
+  while (cur <= bulanSampai && langkah < 240) {
+    const r = buatRingkasanBulanan({
+      orders,
+      expenses,
+      menuModalMap,
+      orderModalMap,
+      bulanKey: cur,
+      bulanMulai,
+    });
+
+    const status: StatusKeuangan =
+      r.labaBersih > 0 ? "UNTUNG" : r.labaBersih < 0 ? "RUGI" : "IMPAS";
+
+    hasil.push({
+      bulanKey: r.bulanKey,
+      label: r.label,
+      jumlahTransaksi: r.jumlahTransaksi,
+      omset: r.omset,
+      hpp: r.hpp,
+      labaKotor: r.labaKotor,
+      biaya: r.biaya,
+      labaBersih: r.labaBersih,
+      marginBersih: r.marginBersih,
+      persenOmsetDariBulanLalu: r.bulanLalu ? r.bulanLalu.persenOmset : null,
+      status,
+    });
+
+    cur = geserBulanKey(cur, 1);
+    langkah += 1;
+  }
+
+  return hasil;
+}
