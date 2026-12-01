@@ -60,7 +60,7 @@ function ReceiptContent() {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <p className="text-sm text-[var(--walnut-soft)] mb-4">Pesanan tidak ditemukan.</p>
-        <Link href="/menu" className="text-[var(--rust)] font-semibold text-sm">
+        <Link href="/menu" className="inline-flex min-h-[44px] items-center text-[var(--rust)] font-semibold text-sm">
           ← Kembali ke menu
         </Link>
       </div>
@@ -76,7 +76,7 @@ function ReceiptContent() {
       : null;
 
   return (
-    <div className="max-w-md mx-auto px-4 py-8">
+    <div className="hp-receipt-page max-w-md mx-auto px-4 py-8">
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -95,13 +95,13 @@ function ReceiptContent() {
         }
       `}</style>
 
-      <div className="no-print text-center mb-4">
+      <div className="hp-receipt-status no-print text-center mb-4">
         <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold ${statusStyle(order.status)}`}>
           {order.status}
         </span>
       </div>
 
-      <div className="no-print mb-4">
+      <div className="hp-receipt-card no-print mb-4">
         <div className="bg-[var(--white)] rounded-t-2xl shadow-lg p-5 text-sm">
           {monthlyNo ? (
             <div className="flex items-baseline justify-between mb-2">
@@ -164,16 +164,16 @@ function ReceiptContent() {
         />
       </div>
 
-      <div className="no-print flex gap-3 mb-3">
+      <div className="hp-receipt-actions no-print flex gap-3 mb-3">
         <Link
           href="/pesanan-saya"
-          className="flex-1 text-center border border-[var(--line)] rounded-lg py-2.5 text-sm font-semibold bg-[var(--white)]"
+          className="flex-1 min-h-[44px] flex items-center justify-center text-center border border-[var(--line)] rounded-lg py-2.5 text-sm font-semibold bg-[var(--white)]"
         >
           Lihat Pesanan Saya
         </Link>
         <Link
           href="/menu"
-          className="flex-1 text-center bg-[var(--rust)] text-white rounded-lg py-2.5 text-sm font-semibold"
+          className="flex-1 min-h-[44px] flex items-center justify-center text-center bg-[var(--rust)] text-white rounded-lg py-2.5 text-sm font-semibold"
         >
           Pesan Lagi
         </Link>
@@ -181,7 +181,7 @@ function ReceiptContent() {
 
       <button
         onClick={() => window.print()}
-        className="no-print w-full text-center border border-[var(--forest)] text-[var(--forest)] rounded-lg py-2.5 text-sm font-semibold bg-[var(--white)] hover:bg-[var(--forest-tint)]"
+        className="no-print w-full min-h-[44px] text-center border border-[var(--forest)] text-[var(--forest)] rounded-lg py-2.5 text-sm font-semibold bg-[var(--white)] hover:bg-[var(--forest-tint)]"
       >
         🖨️ Cetak Struk
       </button>

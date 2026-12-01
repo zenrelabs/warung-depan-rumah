@@ -329,7 +329,7 @@ export default function BackupDanLaporanPage() {
         </p>
         <Link
           href="/admin/pengaturan"
-          className="inline-block mt-2 text-sm font-semibold text-[var(--rust)] hover:underline"
+          className="inline-flex items-center min-h-[44px] mt-2 text-sm font-semibold text-[var(--rust)] hover:underline"
         >
           ← Pengaturan
         </Link>
@@ -342,7 +342,7 @@ export default function BackupDanLaporanPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -381,7 +381,7 @@ export default function BackupDanLaporanPage() {
             id="pilih-bulan-ekspor"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm font-medium"
+            className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm font-medium"
           >
             {monthOptions.map((mk) => (
               <option key={mk} value={mk}>

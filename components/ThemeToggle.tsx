@@ -25,7 +25,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggleTheme}
       title="Ganti mode terang/gelap"
-      className="fixed left-3.5 bottom-3.5 z-50 w-10 h-10 rounded-full bg-[var(--white)] border border-[var(--line)] shadow-md flex items-center justify-center text-lg"
+      className="hp-theme-toggle fixed left-3.5 bottom-3.5 z-50 w-10 h-10 rounded-full bg-[var(--white)] border border-[var(--line)] shadow-md flex items-center justify-center text-lg"
     >
       {theme === "light" ? "🌙" : "☀️"}
     </button>

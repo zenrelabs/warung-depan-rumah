@@ -75,7 +75,7 @@ export default function TampilanPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -105,7 +105,7 @@ export default function TampilanPage() {
                 key={opt.value}
                 type="button"
                 onClick={() => handleModeChange(opt.value)}
-                className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm ${
+                className={`flex items-center gap-2 min-h-[44px] rounded-full border px-3 py-2 text-sm ${
                   mode === opt.value
                     ? "border-[var(--forest)] bg-[var(--forest-tint)]"
                     : "border-[var(--line)] bg-[var(--white)]"
@@ -127,7 +127,7 @@ export default function TampilanPage() {
                   key={preset.value}
                   type="button"
                   onClick={() => handleThemeChange(preset.value)}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm ${
+                  className={`flex items-center gap-2 min-h-[44px] rounded-full border px-3 py-2 text-sm ${
                     themeColor === preset.value
                       ? "border-[var(--forest)] bg-[var(--forest-tint)]"
                       : "border-[var(--line)] bg-[var(--white)]"
@@ -157,7 +157,7 @@ export default function TampilanPage() {
                 key={item.value}
                 type="button"
                 onClick={() => handleFontSizeChange(item.value)}
-                className={`flex items-center gap-2 rounded-full border px-3 py-2 text-sm ${
+                className={`flex items-center gap-2 min-h-[44px] rounded-full border px-3 py-2 text-sm ${
                   fontSize === item.value
                     ? "border-[var(--forest)] bg-[var(--forest-tint)]"
                     : "border-[var(--line)] bg-[var(--white)]"

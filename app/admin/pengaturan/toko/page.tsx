@@ -77,7 +77,7 @@ export default function TokoPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -109,7 +109,7 @@ export default function TokoPage() {
               <span className="text-xs text-[var(--walnut-soft)]">Belum ada logo</span>
             )}
           </div>
-          <label className="cursor-pointer text-sm font-medium text-[var(--rust)] hover:underline">
+          <label className="cursor-pointer inline-flex items-center min-h-[44px] text-sm font-medium text-[var(--rust)] hover:underline">
             {uploadingLogo ? "Mengupload..." : "Ganti logo"}
             <input
               type="file"
@@ -128,7 +128,7 @@ export default function TokoPage() {
               type="text"
               value={namaToko}
               onChange={(e) => setNamaToko(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -137,7 +137,7 @@ export default function TokoPage() {
               type="text"
               value={alamat}
               onChange={(e) => setAlamat(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -147,7 +147,7 @@ export default function TokoPage() {
               value={wa}
               onChange={(e) => setWa(e.target.value)}
               placeholder="cth: 6282315271827"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -157,7 +157,7 @@ export default function TokoPage() {
               value={ig}
               onChange={(e) => setIg(e.target.value)}
               placeholder="cth: depan.rumah18"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
         </div>
@@ -165,7 +165,7 @@ export default function TokoPage() {
         <button
           onClick={handleSaveIdentitas}
           disabled={saving}
-          className="rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
+          className="min-h-[44px] rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
         >
           {saving ? "Menyimpan..." : "Simpan Identitas"}
         </button>

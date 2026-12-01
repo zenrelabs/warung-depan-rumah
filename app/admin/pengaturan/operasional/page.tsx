@@ -56,7 +56,7 @@ export default function OperasionalPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -84,7 +84,7 @@ export default function OperasionalPage() {
           </div>
           <button
             onClick={handleToggleStoreOpen}
-            className={`w-12 h-7 rounded-full transition-colors ${
+            className={`w-12 min-h-[44px] flex items-center rounded-full transition-colors ${
               storeOpen ? "bg-[var(--green-ok)]" : "bg-[var(--line)]"
             }`}
           >
@@ -105,7 +105,7 @@ export default function OperasionalPage() {
           </div>
           <button
             onClick={handleToggleAllowOutside}
-            className={`w-12 h-7 rounded-full transition-colors ${
+            className={`w-12 min-h-[44px] flex items-center rounded-full transition-colors ${
               allowOutside ? "bg-[var(--green-ok)]" : "bg-[var(--line)]"
             }`}
           >

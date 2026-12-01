@@ -66,7 +66,7 @@ export default function PenggajianPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -107,7 +107,7 @@ export default function PenggajianPage() {
                   <button
                     onClick={() => handlePaySalary(s)}
                     disabled={payingId === s.id}
-                    className="rounded-lg bg-[var(--rust)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--rust-dark)] disabled:opacity-60"
+                    className="min-h-[44px] rounded-lg bg-[var(--rust)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--rust-dark)] disabled:opacity-60"
                   >
                     {payingId === s.id ? "Memproses..." : "Tandai Dibayar"}
                   </button>

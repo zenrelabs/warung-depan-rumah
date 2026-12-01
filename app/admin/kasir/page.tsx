@@ -75,13 +75,13 @@ function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 pr-10 text-sm"
+        className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 pr-11 text-sm"
       />
       <button
         type="button"
         onClick={onToggleVisible}
         aria-label={visible ? "Sembunyikan sandi" : "Tampilkan sandi"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
+        className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
       >
         <PasswordEyeIcon visible={visible} />
       </button>
@@ -322,7 +322,7 @@ export default function KelolaKasirPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -359,7 +359,7 @@ export default function KelolaKasirPage() {
               type="text"
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
 
@@ -372,7 +372,7 @@ export default function KelolaKasirPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
 
@@ -396,7 +396,7 @@ export default function KelolaKasirPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
+            className="min-h-[44px] rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
           >
             {submitting ? "Memproses..." : "Buat Akun"}
           </button>
@@ -457,7 +457,7 @@ export default function KelolaKasirPage() {
                         type="button"
                         onClick={() => handleBukaReset(kasir.id)}
                         disabled={isBusy}
-                        className="rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--cream)] disabled:opacity-60"
+                        className="min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--cream)] disabled:opacity-60"
                       >
                         Reset Password
                       </button>
@@ -466,7 +466,7 @@ export default function KelolaKasirPage() {
                         type="button"
                         onClick={() => handleToggleStatus(kasir)}
                         disabled={isBusy}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                        className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${
                           kasir.nonaktif
                             ? "border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest-tint)]"
                             : "border-[var(--red)] text-[var(--red)] hover:bg-[var(--red-tint)]"
@@ -499,7 +499,7 @@ export default function KelolaKasirPage() {
                             type="button"
                             onClick={() => handleSimpanReset(kasir.id)}
                             disabled={isBusy}
-                            className="rounded-lg bg-[var(--forest)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
+                            className="min-h-[44px] rounded-lg bg-[var(--forest)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
                           >
                             {isBusy ? "Memproses..." : "Simpan"}
                           </button>
@@ -507,7 +507,7 @@ export default function KelolaKasirPage() {
                             type="button"
                             onClick={handleBatalReset}
                             disabled={isBusy}
-                            className="rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-xs font-medium hover:bg-[var(--cream-alt)] disabled:opacity-60"
+                            className="min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-xs font-medium hover:bg-[var(--cream-alt)] disabled:opacity-60"
                           >
                             Batal
                           </button>

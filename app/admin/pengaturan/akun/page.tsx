@@ -81,13 +81,13 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 pr-10 text-base md:text-sm"
+          className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 pr-11 text-base md:text-sm"
         />
         <button
           type="button"
           onClick={onToggleVisible}
           aria-label={visible ? "Sembunyikan sandi" : "Tampilkan sandi"}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
+          className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
         >
           <PasswordEyeIcon visible={visible} />
         </button>
@@ -232,7 +232,7 @@ export default function AkunPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>

@@ -294,7 +294,7 @@ export default function AbsensiAdminPage() {
       <div>
         <Link
           href="/admin/pengaturan"
-          className="text-sm text-[var(--rust)] hover:underline inline-block mb-2"
+          className="text-sm text-[var(--rust)] hover:underline inline-flex items-center min-h-[44px] mb-2"
         >
           ← Pengaturan
         </Link>
@@ -329,7 +329,7 @@ export default function AbsensiAdminPage() {
               return (
                 <label
                   key={hari.value}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer select-none ${
+                  className={`flex items-center gap-2 min-h-[44px] rounded-lg border px-3 py-2 text-sm cursor-pointer select-none ${
                     checked
                       ? "border-[var(--forest)] bg-[var(--forest-tint)] text-[var(--forest-dark)] font-medium"
                       : "border-[var(--line)] bg-[var(--white)] text-[var(--walnut-soft)]"
@@ -362,7 +362,7 @@ export default function AbsensiAdminPage() {
               type="time"
               value={jamMulai}
               onChange={(e) => setJamMulai(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
 
@@ -379,7 +379,7 @@ export default function AbsensiAdminPage() {
               min={0}
               value={toleransiMenit}
               onChange={(e) => setToleransiMenit(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+              className="w-full min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
             />
           </div>
         </div>
@@ -392,7 +392,7 @@ export default function AbsensiAdminPage() {
           type="button"
           onClick={handleSimpanJadwal}
           disabled={savingJadwal}
-          className="rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
+          className="min-h-[44px] rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--forest-dark)] disabled:opacity-60"
         >
           {savingJadwal ? "Menyimpan..." : "Simpan Jadwal"}
         </button>
@@ -409,7 +409,7 @@ export default function AbsensiAdminPage() {
             aria-label="Tanggal rekap harian"
             value={tanggalHarian}
             onChange={(e) => setTanggalHarian(e.target.value)}
-            className="rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+            className="min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
           />
         </div>
 
@@ -498,7 +498,7 @@ export default function AbsensiAdminPage() {
             aria-label="Bulan rekap bulanan"
             value={bulanRekap}
             onChange={(e) => setBulanRekap(e.target.value)}
-            className="rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
+            className="min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-sm"
           />
         </div>
 

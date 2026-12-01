@@ -493,3 +493,285 @@ body:has(dialog[open]) {
     padding: 0.875rem;
   }
 }
+
+:root {
+  --site-topbar-h: 0px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --site-topbar-h: 3rem;
+  }
+
+  .hp-site-nav {
+    height: 3rem;
+  }
+
+  .hp-site-nav-inner {
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    gap: 0.75rem;
+  }
+
+  .hp-site-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hp-site-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.25rem;
+    white-space: nowrap;
+  }
+
+  .hp-theme-toggle {
+    left: max(0.875rem, env(safe-area-inset-left));
+    bottom: max(0.875rem, env(safe-area-inset-bottom));
+  }
+
+  .hp-home-page {
+    padding-top: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-home-title {
+    font-size: 1.75rem;
+    margin-bottom: 0.375rem;
+  }
+
+  .hp-home-sub {
+    margin-bottom: 0.75rem;
+  }
+
+  .hp-home-badge {
+    margin-bottom: 0.75rem;
+  }
+
+  .hp-home-address {
+    margin-top: 0.75rem;
+  }
+
+  .hp-menu-customer-page {
+    padding-top: 0.5rem;
+    padding-bottom: max(4.5rem, calc(4rem + env(safe-area-inset-bottom)));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-menu-toolbar {
+    position: sticky;
+    top: var(--site-topbar-h);
+    z-index: 30;
+    background-color: var(--cream);
+    border-bottom: 1px solid var(--line);
+    margin-left: calc(max(1rem, env(safe-area-inset-left)) * -1);
+    margin-right: calc(max(1rem, env(safe-area-inset-right)) * -1);
+    padding: 0.375rem max(1rem, env(safe-area-inset-right)) 0.375rem max(1rem, env(safe-area-inset-left));
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hp-menu-search {
+    width: clamp(9rem, 28%, 14rem);
+    flex-shrink: 0;
+    margin-bottom: 0;
+  }
+
+  .hp-menu-search input {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+    font-size: 1rem;
+  }
+
+  .hp-menu-cats {
+    flex: 1 1 0%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-bottom: 0;
+    scrollbar-width: none;
+  }
+
+  .hp-menu-cats::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hp-menu-cats button {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+
+  .hp-menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .hp-menu-card-img {
+    height: 5rem;
+  }
+
+  .hp-menu-card-body {
+    padding: 0.625rem;
+  }
+
+  .hp-menu-cart-fab {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-menu-cart-panel {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: min(24rem, 100vw);
+  }
+
+  .hp-menu-cart-header {
+    min-height: 2.75rem;
+    max-height: 3rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-menu-cart-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-menu-cart-footer {
+    flex-shrink: 0;
+    padding-top: 0.5rem;
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .hp-checkout-empty {
+    padding-top: 1.5rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-checkout-page {
+    max-width: 60rem;
+    padding-top: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-checkout-sub {
+    margin-bottom: 0.75rem;
+  }
+
+  .hp-checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .hp-checkout-form-card {
+    margin-bottom: 0;
+  }
+
+  .hp-checkout-summary-col {
+    position: sticky;
+    top: calc(var(--site-topbar-h) + 0.5rem);
+    max-height: calc(100vh - var(--site-topbar-h) - 1rem);
+    max-height: calc(100dvh - var(--site-topbar-h) - 1rem);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--white);
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+
+  .hp-checkout-summary-card {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-bottom: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .hp-checkout-submit-wrap {
+    flex-shrink: 0;
+    padding: 0.625rem 1.25rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background-color: var(--white);
+  }
+
+  .hp-receipt-page {
+    padding-top: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-receipt-status {
+    margin-bottom: 0.5rem;
+  }
+
+  .hp-receipt-card {
+    margin-bottom: 0.75rem;
+  }
+
+  .hp-receipt-actions {
+    margin-bottom: 0.5rem;
+  }
+
+  .hp-myorders-page {
+    max-width: 56rem;
+    padding-top: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .hp-myorders-sub {
+    margin-bottom: 0.75rem;
+  }
+
+  .hp-myorders-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+  }
+
+  .hp-myorders-grid > * {
+    margin-bottom: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 800px) {
+  .hp-menu-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}

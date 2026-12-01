@@ -40,9 +40,9 @@ export default function MyOrdersPage() {
   }, []);
 
   return (
-    <div className="max-w-md mx-auto px-4 py-6">
+    <div className="hp-myorders-page max-w-md mx-auto px-4 py-6">
       <h1 className="font-display text-2xl font-semibold text-[var(--forest-dark)] mb-1">Pesanan Saya</h1>
-      <p className="text-sm text-[var(--walnut-soft)] mb-6">Riwayat pesanan di perangkat ini</p>
+      <p className="hp-myorders-sub text-sm text-[var(--walnut-soft)] mb-6">Riwayat pesanan di perangkat ini</p>
 
       {loading ? (
         <p className="text-sm text-[var(--walnut-soft)]">Memuat...</p>
@@ -52,22 +52,24 @@ export default function MyOrdersPage() {
           <p className="text-sm">Belum ada riwayat pesanan.</p>
         </div>
       ) : (
-        orders.map((o) => (
-          <div key={o.id} className="bg-[var(--white)] rounded-2xl shadow p-4 mb-3">
-            <div className="flex justify-between items-center mb-2">
-              <span className="font-mono font-semibold text-sm">{o.kode_pesanan}</span>
-              <span className={"text-xs font-bold px-2.5 py-1 rounded-full " + badgeClass(o.status)}>
-                {o.status}
-              </span>
+        <div className="hp-myorders-grid">
+          {orders.map((o) => (
+            <div key={o.id} className="bg-[var(--white)] rounded-2xl shadow p-4 mb-3">
+              <div className="flex justify-between items-center mb-2">
+                <span className="font-mono font-semibold text-sm">{o.kode_pesanan}</span>
+                <span className={"text-xs font-bold px-2.5 py-1 rounded-full " + badgeClass(o.status)}>
+                  {o.status}
+                </span>
+              </div>
+              <div className="text-xs text-[var(--walnut-soft)] mb-1">
+                {o.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}
+              </div>
+              <div className="text-xs text-[var(--walnut-soft)]">
+                {rupiah(o.total)} · {fmtDate(o.created_at)}
+              </div>
             </div>
-            <div className="text-xs text-[var(--walnut-soft)] mb-1">
-              {o.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}
-            </div>
-            <div className="text-xs text-[var(--walnut-soft)]">
-              {rupiah(o.total)} · {fmtDate(o.created_at)}
-            </div>
-          </div>
-        ))
+          ))}
+        </div>
       )}
     </div>
   );

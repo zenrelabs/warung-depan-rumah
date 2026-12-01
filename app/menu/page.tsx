@@ -71,38 +71,40 @@ export default function CustomerMenuPage() {
   const total = cartLines.reduce((s, c) => s + c.m.harga * c.qty, 0);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="hp-menu-customer-page max-w-4xl mx-auto px-4 py-6">
       {!storeOpen && !allowOutside && (
         <div className="mb-4 text-sm bg-[var(--red-tint)] text-[var(--red)] border border-[var(--red)]/30 rounded-lg px-4 py-2.5 font-semibold">
           ● Warung sedang tutup. Pesanan baru belum bisa diproses saat ini.
         </div>
       )}
 
-      <div className="relative mb-4">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari menu..."
-          className="w-full rounded-full border border-[var(--line)] px-4 py-2.5 pl-10 text-sm bg-[var(--white)]"
-        />
-        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--walnut-soft)]">🔍</span>
-      </div>
+      <div className="hp-menu-toolbar">
+        <div className="hp-menu-search relative mb-4">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari menu..."
+            className="w-full rounded-full border border-[var(--line)] px-4 py-2.5 pl-10 text-sm bg-[var(--white)]"
+          />
+          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--walnut-soft)]">🔍</span>
+        </div>
 
-      <div className="flex gap-2 flex-wrap mb-6">
-        {categories.map((c) => (
-          <button
-            key={c}
-            onClick={() => setCategory(c)}
-            className={
-              "px-4 py-2 rounded-full text-xs font-bold border " +
-              (category === c
-                ? "bg-[var(--forest)] border-[var(--forest)] text-white"
-                : "bg-[var(--white)] border-[var(--line)] text-[var(--walnut-soft)]")
-            }
-          >
-            {c}
-          </button>
-        ))}
+        <div className="hp-menu-cats flex gap-2 flex-wrap mb-6">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              className={
+                "px-4 py-2 rounded-full text-xs font-bold border " +
+                (category === c
+                  ? "bg-[var(--forest)] border-[var(--forest)] text-white"
+                  : "bg-[var(--white)] border-[var(--line)] text-[var(--walnut-soft)]")
+              }
+            >
+              {c}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
@@ -110,7 +112,7 @@ export default function CustomerMenuPage() {
       ) : visible.length === 0 ? (
         <p className="text-sm text-[var(--walnut-soft)] text-center py-10">Menu tidak ditemukan.</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div className="hp-menu-grid grid grid-cols-2 sm:grid-cols-3 gap-4">
           {visible.map((m) => {
             const inCart = cart.find((c) => c.id === m.id);
             const soldout = m.status === "habis";
@@ -119,7 +121,7 @@ export default function CustomerMenuPage() {
                 key={m.id}
                 className={"bg-[var(--white)] rounded-2xl shadow overflow-hidden flex flex-col " + (soldout ? "opacity-50" : "")}
               >
-                <div className="h-28 bg-[var(--rust-tint)] flex items-center justify-center text-3xl relative overflow-hidden">
+                <div className="hp-menu-card-img h-28 bg-[var(--rust-tint)] flex items-center justify-center text-3xl relative overflow-hidden">
                   {m.rekomendasi && (
                     <span className="absolute top-2 left-2 bg-[var(--rust)] text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
                       Terlaris
@@ -140,7 +142,7 @@ export default function CustomerMenuPage() {
                   )}
                 </div>
 
-                <div className="p-3 flex flex-col gap-1 flex-1">
+                <div className="hp-menu-card-body p-3 flex flex-col gap-1 flex-1">
                   <span className="text-[10px] uppercase font-bold text-[var(--rust)]">{m.kategori}</span>
                   <div className="font-display text-sm font-semibold leading-tight">{m.nama}</div>
                   <div className="text-xs text-[var(--walnut-soft)] flex-1">{m.deskripsi}</div>
@@ -185,7 +187,7 @@ export default function CustomerMenuPage() {
       {totalQty > 0 && (
         <button
           onClick={() => setDrawerOpen(true)}
-          className="fixed bottom-5 right-5 bg-[var(--rust)] text-white font-bold text-sm rounded-full px-5 py-3 shadow-lg flex items-center gap-2 z-40"
+          className="hp-menu-cart-fab fixed bottom-5 right-5 min-h-[44px] bg-[var(--rust)] text-white font-bold text-sm rounded-full px-5 py-3 shadow-lg flex items-center gap-2 z-40"
         >
           🛒 Keranjang <span className="bg-white/25 rounded-full px-2 py-0.5">{totalQty}</span>
         </button>
@@ -198,15 +200,19 @@ export default function CustomerMenuPage() {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <div className="absolute right-0 top-0 h-full w-full max-w-sm bg-[var(--white)] flex flex-col">
-            <div className="flex justify-between items-center px-5 py-4 border-b border-[var(--line)]">
+          <div className="hp-menu-cart-panel absolute right-0 top-0 h-full w-full max-w-sm bg-[var(--white)] flex flex-col">
+            <div className="hp-menu-cart-header flex justify-between items-center px-5 py-4 border-b border-[var(--line)]">
               <h3 className="font-semibold text-[var(--forest-dark)]">Keranjang</h3>
-              <button onClick={() => setDrawerOpen(false)} className="text-[var(--walnut-soft)]">
+              <button
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Tutup keranjang"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--walnut-soft)]"
+              >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-3">
+            <div className="hp-menu-cart-body flex-1 overflow-y-auto px-5 py-3">
               {cartLines.length === 0 ? (
                 <div className="text-center py-16 text-[var(--walnut-soft)]">
                   <div className="text-3xl mb-2">🛒</div>
@@ -247,7 +253,7 @@ export default function CustomerMenuPage() {
               )}
             </div>
 
-            <div className="px-5 py-4 border-t border-[var(--line)]">
+            <div className="hp-menu-cart-footer px-5 py-4 border-t border-[var(--line)]">
               <div className="flex justify-between items-center font-bold text-sm mb-3">
                 <span>Total</span>
                 <span className="font-mono text-[var(--rust)]">{rupiah(total)}</span>
@@ -255,7 +261,7 @@ export default function CustomerMenuPage() {
               <button
                 disabled={!cartLines.length}
                 onClick={() => router.push("/menu/checkout")}
-                className="w-full bg-[var(--rust)] text-white font-semibold text-sm rounded-lg py-2.5 disabled:opacity-50"
+                className="w-full min-h-[44px] bg-[var(--rust)] text-white font-semibold text-sm rounded-lg py-2.5 disabled:opacity-50"
               >
                 Checkout
               </button>

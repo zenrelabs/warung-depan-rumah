@@ -18,18 +18,18 @@ export default function HomePage() {
   const isOpen = settings.StoreOpen !== "false";
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-      <h1 className="text-4xl md:text-5xl font-bold text-[var(--forest-dark)] mb-3">
+    <div className="hp-home-page max-w-4xl mx-auto px-4 py-16 text-center">
+      <h1 className="hp-home-title text-4xl md:text-5xl font-bold text-[var(--forest-dark)] mb-3">
         {settings.StoreName || "Warung Depan Rumah"}
       </h1>
-      <p className="text-base md:text-lg text-[var(--walnut-soft)] mb-8">
+      <p className="hp-home-sub text-base md:text-lg text-[var(--walnut-soft)] mb-8">
         Kuliner Rumahan, Rasa Profesional
       </p>
 
       {!loading && (
         <div
           className={
-            "inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-8 " +
+            "hp-home-badge inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-8 " +
             (isOpen ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600")
           }
         >
@@ -40,14 +40,14 @@ export default function HomePage() {
       <div>
         <Link
           href="/menu"
-          className="inline-block bg-[var(--rust)] text-white font-semibold px-8 py-3 rounded-full shadow hover:bg-[var(--rust-dark)] transition"
+          className="inline-flex min-h-[44px] items-center justify-center bg-[var(--rust)] text-white font-semibold px-8 py-3 rounded-full shadow hover:bg-[var(--rust-dark)] transition"
         >
           Lihat Menu
         </Link>
       </div>
 
       {!loading && settings.StoreAddress && (
-        <div className="mt-10 text-sm text-[var(--walnut-soft)] space-y-1">
+        <div className="hp-home-address mt-10 text-sm text-[var(--walnut-soft)] space-y-1">
           <p>{settings.StoreAddress}</p>
           {settings.StorePhone && <p>{settings.StorePhone}</p>}
         </div>
