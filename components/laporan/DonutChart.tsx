@@ -35,30 +35,13 @@ export default function DonutChart({
 
   if (total <= 0) {
     return (
-      <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
-        <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
-          <svg
-            viewBox={`0 0 ${size} ${size}`}
-            className="w-full h-full"
-            role="img"
-            aria-label={`${ariaLabel}: Belum ada data`}
-          >
-            <circle
-              cx={cx}
-              cy={cy}
-              r={radius}
-              fill="none"
-              stroke="var(--line)"
-              strokeWidth={strokeWidth}
-            />
-          </svg>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
-            <span className="text-xs font-medium text-[var(--walnut-soft)]">
-              Belum ada data
-            </span>
-          </div>
-        </div>
-      </div>
+      <p
+        role="img"
+        aria-label={`${ariaLabel}, belum ada data`}
+        className="py-2 text-xs text-[var(--walnut-soft)]"
+      >
+        Belum ada data
+      </p>
     );
   }
 
@@ -71,8 +54,8 @@ export default function DonutChart({
   });
 
   return (
-    <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-      <div className="relative w-40 h-40 shrink-0 self-center md:self-auto">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 md:gap-6">
+      <div className="relative w-[8.75rem] h-[8.75rem] sm:w-40 sm:h-40 shrink-0 self-center sm:self-auto">
         <svg
           viewBox={`0 0 ${size} ${size}`}
           className="w-full h-full"
@@ -101,13 +84,16 @@ export default function DonutChart({
           </g>
         </svg>
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="w-[58%] min-w-0 flex flex-col items-center justify-center text-center">
+          <div className="w-[54%] min-w-0 flex flex-col items-center justify-center text-center">
             {centerLabel && (
-              <span className="text-[0.6875rem] uppercase tracking-wide text-[var(--walnut-soft)]">
+              <span className="text-[0.625rem] sm:text-[0.6875rem] leading-tight uppercase tracking-wide text-[var(--walnut-soft)]">
                 {centerLabel}
               </span>
             )}
-            <FitText className="font-sans tabular-nums text-xs font-bold text-[var(--forest-dark)] leading-tight text-center">
+            <FitText
+              minRatio={0.45}
+              className="font-sans tabular-nums text-xs sm:text-sm font-bold text-[var(--forest-dark)] leading-tight text-center"
+            >
               {centerValue}
             </FitText>
           </div>

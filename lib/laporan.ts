@@ -225,3 +225,54 @@ export function warnaKategoriPengeluaran(label: string): string {
       return "var(--walnut-soft)";
   }
 }
+
+export function buatTickSumbu(maks: number, bilanganBulat: boolean): number[] {
+  if (!Number.isFinite(maks) || maks <= 0) {
+    return [0];
+  }
+
+  const maxIntervals = 4;
+  const minStep = maks / maxIntervals;
+  const exp = Math.floor(Math.log10(minStep));
+  const multipliers = [1, 2, 2.5, 5];
+
+  let chosenStep = 0;
+  for (let e = exp - 1; e <= exp + 2; e++) {
+    const pow10 = Math.pow(10, e);
+    for (const m of multipliers) {
+      const candidate = Number((m * pow10).toPrecision(12));
+      if (candidate <= 0) continue;
+      if (bilanganBulat && (candidate < 1 || !Number.isInteger(candidate))) {
+        continue;
+      }
+      const steps = Math.ceil(maks / candidate);
+      const top = Number((steps * candidate).toPrecision(12));
+      if (steps <= maxIntervals && top >= maks) {
+        chosenStep = candidate;
+        break;
+      }
+    }
+    if (chosenStep > 0) break;
+  }
+
+  if (chosenStep <= 0) {
+    chosenStep = bilanganBulat ? Math.ceil(minStep) : minStep;
+  }
+
+  const count = Math.max(1, Math.min(maxIntervals, Math.ceil(maks / chosenStep)));
+  const ticks: number[] = [0];
+  for (let i = 1; i <= count; i++) {
+    const val = Number((i * chosenStep).toPrecision(12));
+    if (val > ticks[ticks.length - 1]) {
+      ticks.push(val);
+    }
+  }
+  if (ticks[ticks.length - 1] < maks) {
+    const extra = Number(((count + 1) * chosenStep).toPrecision(12));
+    if (extra > ticks[ticks.length - 1]) {
+      ticks.push(extra);
+    }
+  }
+
+  return ticks;
+}

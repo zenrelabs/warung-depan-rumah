@@ -1,5 +1,7 @@
 "use client";
 
+import { buatTickSumbu } from "@/lib/laporan";
+
 export type BarSeriesItem = {
   label: string;
   values: number[];
@@ -20,6 +22,8 @@ type BarChartProps = {
   formatValue?: (v: number) => string;
   showValueLabels?: boolean;
   onBarClick?: (index: number) => void;
+  integerTicks?: boolean;
+  emptyText?: string;
 };
 
 function formatSingkat(n: number): string {
@@ -33,7 +37,59 @@ function formatSingkat(n: number): string {
   if (abs >= 1_000) {
     return `${sign}${Math.round(abs / 1_000)}k`;
   }
+  if (abs > 0 && abs < 1) {
+    return `${sign}${Number(abs.toFixed(2))}`;
+  }
   return String(Math.round(n));
+}
+
+function hitungGridSumbu(
+  rawMax: number,
+  rawMin: number,
+  integerTicks: boolean
+): { maxVal: number; minVal: number; gridValues: number[] } {
+  if (rawMin >= 0) {
+    const ticks = buatTickSumbu(rawMax, integerTicks);
+    const maxVal = ticks[ticks.length - 1] || 1;
+    return { maxVal, minVal: 0, gridValues: [...ticks].reverse() };
+  }
+
+  if (rawMax <= 0) {
+    const negTicks = buatTickSumbu(Math.abs(rawMin), integerTicks);
+    const minVal = -(negTicks[negTicks.length - 1] || 1);
+    return {
+      maxVal: 0,
+      minVal,
+      gridValues: negTicks.map((t) => (t === 0 ? 0 : -t)),
+    };
+  }
+
+  let probe = rawMax + Math.abs(rawMin);
+  let step = 1;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const spanTicks = buatTickSumbu(probe, integerTicks);
+    step = spanTicks.length > 1 ? spanTicks[1] - spanTicks[0] : 1;
+    const posSteps = Math.ceil(rawMax / step);
+    const negSteps = Math.ceil(Math.abs(rawMin) / step);
+    if (posSteps + negSteps <= 4) {
+      const grid: number[] = [];
+      for (let i = posSteps; i >= 1; i--) grid.push(Number((i * step).toPrecision(12)));
+      grid.push(0);
+      for (let i = 1; i <= negSteps; i++) grid.push(-Number((i * step).toPrecision(12)));
+      return {
+        maxVal: grid[0],
+        minVal: grid[grid.length - 1],
+        gridValues: grid,
+      };
+    }
+    probe = step * 5;
+  }
+
+  return {
+    maxVal: rawMax,
+    minVal: rawMin,
+    gridValues: [rawMax, 0, rawMin],
+  };
 }
 
 export default function BarChart({
@@ -45,28 +101,38 @@ export default function BarChart({
   formatValue,
   showValueLabels = true,
   onBarClick,
+  integerTicks = false,
+  emptyText = "Belum ada data",
 }: BarChartProps) {
-  const width = 560;
-  const height = 210;
-  const padLeft = 46;
-  const padRight = 10;
-  const padTop = 20;
-  const padBottom = 26;
+  const allValues = items.flatMap((it) => it.values);
+  const hasData = items.length > 0 && series.length > 0 && allValues.some((v) => v !== 0);
+
+  if (!hasData) {
+    return (
+      <p
+        role="img"
+        aria-label={`${ariaLabel}, belum ada data`}
+        className="py-3 text-xs text-[var(--walnut-soft)]"
+      >
+        {emptyText}
+      </p>
+    );
+  }
+
+  const width = 360;
+  const height = 190;
+  const padLeft = 48;
+  const padRight = 14;
+  const padTop = 22;
+  const padBottom = 28;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  const allValues = items.flatMap((it) => it.values);
   const rawMax = Math.max(0, ...allValues);
   const rawMin = Math.min(0, ...allValues);
-  const maxVal = rawMax === 0 && rawMin === 0 ? 1 : rawMax;
-  const minVal = rawMin;
+  const { maxVal, minVal, gridValues } = hitungGridSumbu(rawMax, rawMin, integerTicks);
   const range = maxVal - minVal || 1;
   const zeroY = padTop + (maxVal / range) * plotH;
-
-  const hasNegative = minVal < 0;
-  const gridValues = hasNegative
-    ? [maxVal, maxVal / 2, 0, minVal]
-    : [maxVal, maxVal * 0.66, maxVal * 0.33, 0];
 
   const count = items.length || 1;
   const groupW = plotW / count;
@@ -78,16 +144,44 @@ export default function BarChart({
     (groupInnerW - gapBetweenBars * (seriesCount - 1)) / seriesCount
   );
 
-  const labelStep = count > 15 ? Math.ceil(count / 7) : 1;
+  const maxLabelChars = items.reduce((m, it) => Math.max(m, it.label.length), 1);
+  const estLabelW = Math.max(26, maxLabelChars * 6.8 + 6);
+  const labelStep = Math.max(1, Math.ceil((estLabelW * count) / plotW));
+
   function shouldShowXLabel(idx: number) {
-    if (count <= 15) return true;
+    if (labelStep <= 1) return true;
     if (idx === 0 || idx === count - 1) return true;
     if (idx % labelStep !== 0) return false;
-    return count - 1 - idx >= Math.ceil(labelStep / 2);
+    return count - 1 - idx >= Math.max(2, labelStep);
+  }
+
+  let bestItemIdx = -1;
+  let bestItemVal = 0;
+  items.forEach((it, idx) => {
+    const v = it.values[0] ?? 0;
+    if (v > bestItemVal) {
+      bestItemVal = v;
+      bestItemIdx = idx;
+    }
+  });
+
+  const isNarrowSpace = seriesCount > 1 || groupW < 52;
+  const hasHighlight =
+    highlightIndex !== undefined && highlightIndex >= 0 && highlightIndex < count;
+  const showBestAlongsideHighlight =
+    !hasHighlight ||
+    bestItemIdx === highlightIndex ||
+    Math.abs(bestItemIdx - (highlightIndex ?? 0)) * groupW >= 36;
+
+  function shouldShowValueLabel(itemIdx: number, seriesIdx: number): boolean {
+    if (!showValueLabels) return false;
+    if (!isNarrowSpace) return true;
+    if (seriesIdx !== 0) return false;
+    if (hasHighlight && itemIdx === highlightIndex) return true;
+    return itemIdx === bestItemIdx && showBestAlongsideHighlight;
   }
 
   const fmtTooltip = formatValue ?? ((v: number) => String(Math.round(v)));
-  const renderValueText = showValueLabels && count <= 14;
 
   return (
     <div className="space-y-2">
@@ -107,7 +201,7 @@ export default function BarChart({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto block"
+        className="w-full h-auto md:max-h-[300px] block"
         role="img"
         aria-label={ariaLabel}
       >
@@ -127,9 +221,9 @@ export default function BarChart({
               />
               <text
                 x={padLeft - 6}
-                y={y + 3}
+                y={y + 4}
                 textAnchor="end"
-                fontSize={10}
+                fontSize={13}
                 fill="var(--walnut-soft)"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
@@ -208,12 +302,13 @@ export default function BarChart({
                         fill={fill}
                       />
                     )}
-                    {renderValueText && val !== 0 && (
+                    {shouldShowValueLabel(idx, si) && val !== 0 && (
                       <text
                         x={x + barW / 2}
-                        y={val >= 0 ? y - 4 : y + barH + 10}
+                        y={val >= 0 ? y - 5 : y + barH + 12}
                         textAnchor="middle"
-                        fontSize={9}
+                        fontSize={12.5}
+                        fontWeight={isHighlighted || idx === bestItemIdx ? 600 : 400}
                         fill="var(--walnut-soft)"
                         style={{ fontFamily: "var(--font-mono)" }}
                       >
@@ -227,9 +322,9 @@ export default function BarChart({
               {shouldShowXLabel(idx) && (
                 <text
                   x={groupCenter}
-                  y={height - 6}
+                  y={height - 7}
                   textAnchor="middle"
-                  fontSize={10}
+                  fontSize={13}
                   fontWeight={isHighlighted ? 700 : 500}
                   fill={isHighlighted ? "var(--rust)" : "var(--walnut-soft)"}
                 >

@@ -904,7 +904,24 @@ export default function LaporanPage() {
             badge="7 hari"
           >
             <BarChart
-              ariaLabel="Diagram batang omset 7 hari terakhir"
+              ariaLabel={(() => {
+                const maxIdx = dayRevenue.reduce(
+                  (best, val, i) => (val > dayRevenue[best] ? i : best),
+                  0
+                );
+                if ((dayRevenue[maxIdx] ?? 0) <= 0) return "Omset 7 hari terakhir";
+                const [y, m, d] = last7DayKeys[maxIdx].split("-").map(Number);
+                const hari = [
+                  "Minggu",
+                  "Senin",
+                  "Selasa",
+                  "Rabu",
+                  "Kamis",
+                  "Jumat",
+                  "Sabtu",
+                ][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+                return `Omset 7 hari terakhir, tertinggi ${hari}`;
+              })()}
               series={[{ name: "Omset", color: "var(--forest)" }]}
               highlightIndex={selected7Idx >= 0 ? selected7Idx : undefined}
               highlightColor="var(--rust)"
@@ -968,6 +985,11 @@ export default function LaporanPage() {
               badge="Semua waktu"
             >
               <HBarList
+                ariaLabel={
+                  menuTerlaris.length > 0
+                    ? `Menu terlaris sepanjang waktu, tertinggi ${menuTerlaris[0][0]} (${menuTerlaris[0][1]} terjual)`
+                    : "Menu terlaris sepanjang waktu"
+                }
                 items={menuTerlaris.map(([label, value]) => ({ label, value }))}
               />
             </SectionCard>
@@ -978,8 +1000,14 @@ export default function LaporanPage() {
               badge="Bulan ini"
             >
               <BarChart
-                ariaLabel="Diagram batang jumlah transaksi per jam bulan ini"
+                ariaLabel={(() => {
+                  const sibuk = jamTersibuk(jamBulanIniCounts);
+                  return sibuk
+                    ? `Jam tersibuk bulan ini, paling ramai pukul ${String(sibuk.jam).padStart(2, "0")}:00 (${sibuk.jumlah} transaksi)`
+                    : "Jam tersibuk bulan ini";
+                })()}
                 series={[{ name: "Transaksi", color: "var(--forest)" }]}
+                integerTicks
                 formatValue={(v) => `${v} transaksi`}
                 showValueLabels={false}
                 items={jamBulanIniCounts.map((count, jam) => ({
@@ -1006,7 +1034,11 @@ export default function LaporanPage() {
             }
           >
             <DonutChart
-              ariaLabel="Diagram bulat pengeluaran bulan ini per kategori"
+              ariaLabel={
+                pengeluaranKategoriBulanIni.length > 0
+                  ? `Pengeluaran bulan ini per kategori, terbesar ${pengeluaranKategoriBulanIni[0].label}`
+                  : "Pengeluaran bulan ini per kategori"
+              }
               centerLabel="Total"
               centerValue={formatRupiah(totalExpensesBulanIni)}
               formatValue={formatRupiah}
@@ -1235,7 +1267,11 @@ export default function LaporanPage() {
             badge="Bulan terpilih"
           >
             <BarChart
-              ariaLabel={`Diagram batang omset harian ${bulanLabel(selectedMonth)}`}
+              ariaLabel={
+                bestDaySelectedMonth
+                  ? `Omset harian ${bulanLabel(selectedMonth)}, tertinggi tanggal ${bestDaySelectedMonth.tanggal}`
+                  : `Omset harian ${bulanLabel(selectedMonth)}`
+              }
               series={[{ name: "Omset", color: "var(--forest)" }]}
               highlightIndex={bestDaySelectedMonth ? bestDaySelectedMonth.tanggal - 1 : undefined}
               highlightColor="var(--rust)"
@@ -1255,7 +1291,11 @@ export default function LaporanPage() {
             badge="Bulan terpilih"
           >
             <BarChart
-              ariaLabel={`Diagram batang pola hari dalam seminggu ${bulanLabel(selectedMonth)}`}
+              ariaLabel={
+                bestWeekdayIdx !== undefined
+                  ? `Pola omset harian ${bulanLabel(selectedMonth)}, tertinggi ${polaHariMinggu[bestWeekdayIdx].hari}`
+                  : `Pola omset harian ${bulanLabel(selectedMonth)}`
+              }
               series={[{ name: "Rata-rata Omset", color: "var(--forest)" }]}
               highlightIndex={bestWeekdayIdx}
               highlightColor="var(--rust)"
@@ -1274,7 +1314,15 @@ export default function LaporanPage() {
             badge="Bulan terpilih"
           >
             <BarChart
-              ariaLabel="Diagram batang tren omset dan laba bersih bulanan"
+              ariaLabel={(() => {
+                const bestBulan = tren6Bulan.reduce(
+                  (best, cur) => (cur.omset > best.omset ? cur : best),
+                  tren6Bulan[0] ?? { label: "", omset: 0 }
+                );
+                return bestBulan.omset > 0
+                  ? `Tren omset dan laba bersih hingga ${bulanLabel(selectedMonth)}, omset tertinggi ${bestBulan.label}`
+                  : `Tren omset dan laba bersih hingga ${bulanLabel(selectedMonth)}`;
+              })()}
               series={[
                 { name: "Omset", color: "var(--forest)" },
                 { name: "Laba Bersih", color: "var(--rust)" },
@@ -1294,7 +1342,11 @@ export default function LaporanPage() {
               badge="Bulan terpilih"
             >
               <DonutChart
-                ariaLabel={`Komposisi metode bayar ${bulanLabel(selectedMonth)}`}
+                ariaLabel={
+                  metodeBayarSelectedMonth.length > 0
+                    ? `Komposisi metode bayar ${bulanLabel(selectedMonth)}, terbesar ${metodeBayarSelectedMonth[0].label}`
+                    : `Komposisi metode bayar ${bulanLabel(selectedMonth)}`
+                }
                 centerLabel="Total Omset"
                 centerValue={formatRupiah(omsetSelectedMonth)}
                 formatValue={formatRupiah}
@@ -1311,7 +1363,11 @@ export default function LaporanPage() {
               badge="Bulan terpilih"
             >
               <DonutChart
-                ariaLabel={`Pengeluaran per kategori ${bulanLabel(selectedMonth)}`}
+                ariaLabel={
+                  pengeluaranKategoriSelectedMonth.length > 0
+                    ? `Pengeluaran per kategori ${bulanLabel(selectedMonth)}, terbesar ${pengeluaranKategoriSelectedMonth[0].label}`
+                    : `Pengeluaran per kategori ${bulanLabel(selectedMonth)}`
+                }
                 centerLabel="Total"
                 centerValue={formatRupiah(totalExpensesSelectedMonth)}
                 formatValue={formatRupiah}
@@ -1336,6 +1392,11 @@ export default function LaporanPage() {
               badge="Bulan terpilih"
             >
               <HBarList
+                ariaLabel={
+                  menuTerlarisSelectedMonth.length > 0
+                    ? `Menu terlaris ${bulanLabel(selectedMonth)}, tertinggi ${menuTerlarisSelectedMonth[0][0]} (${menuTerlarisSelectedMonth[0][1]} terjual)`
+                    : `Menu terlaris ${bulanLabel(selectedMonth)}`
+                }
                 emptyText="Belum ada data penjualan bulan ini."
                 items={menuTerlarisSelectedMonth.map(([label, value]) => ({ label, value }))}
               />
@@ -1347,8 +1408,13 @@ export default function LaporanPage() {
               badge="Bulan terpilih"
             >
               <BarChart
-                ariaLabel={`Diagram batang jam tersibuk ${bulanLabel(selectedMonth)}`}
+                ariaLabel={
+                  busiestHourSelectedMonth
+                    ? `Jam tersibuk ${bulanLabel(selectedMonth)}, paling ramai pukul ${String(busiestHourSelectedMonth.jam).padStart(2, "0")}:00 (${busiestHourSelectedMonth.jumlah} transaksi)`
+                    : `Jam tersibuk ${bulanLabel(selectedMonth)}`
+                }
                 series={[{ name: "Transaksi", color: "var(--forest)" }]}
+                integerTicks
                 formatValue={(v) => `${v} transaksi`}
                 showValueLabels={false}
                 items={hourlySelectedMonth.map((count, jam) => ({

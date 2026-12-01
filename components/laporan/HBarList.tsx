@@ -9,20 +9,37 @@ type HBarListItem = {
 type HBarListProps = {
   items: HBarListItem[];
   emptyText?: string;
+  ariaLabel?: string;
 };
 
 export default function HBarList({
   items,
   emptyText = "Belum ada data penjualan.",
+  ariaLabel,
 }: HBarListProps) {
-  if (items.length === 0) {
-    return <p className="text-sm text-[var(--walnut-soft)]">{emptyText}</p>;
+  const positiveItems = items.filter((it) => it.value > 0);
+  if (positiveItems.length === 0) {
+    return (
+      <p
+        role="img"
+        aria-label={ariaLabel ? `${ariaLabel}, belum ada data` : "Belum ada data"}
+        className="py-2 text-xs text-[var(--walnut-soft)]"
+      >
+        {emptyText}
+      </p>
+    );
   }
 
   const maxValue = Math.max(1, ...items.map((it) => it.value));
+  const topItem = positiveItems.reduce((best, it) =>
+    it.value > best.value ? it : best
+  );
+  const resolvedAriaLabel =
+    ariaLabel ??
+    `Peringkat item, tertinggi ${topItem.label} (${topItem.value} ${topItem.unit ?? "terjual"})`;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" role="img" aria-label={resolvedAriaLabel}>
       {items.map((item, idx) => {
         const pct = Math.max(4, (item.value / maxValue) * 100);
         return (

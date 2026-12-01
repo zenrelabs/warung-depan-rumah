@@ -280,7 +280,15 @@ export default function LaporanPerTanggal({
                 Metode Bayar
               </h3>
               <DonutChart
-                ariaLabel={`Komposisi metode bayar ${ringkasan.labelHari}`}
+                ariaLabel={
+                  ringkasan.metodeBayar.length > 0
+                    ? `Komposisi metode bayar ${ringkasan.labelHari}, terbesar ${
+                        ringkasan.metodeBayar.reduce((best, cur) =>
+                          cur.total > best.total ? cur : best
+                        ).label
+                      }`
+                    : `Komposisi metode bayar ${ringkasan.labelHari}`
+                }
                 centerLabel="Total Omset"
                 centerValue={formatRupiah(ringkasan.omset)}
                 formatValue={formatRupiah}
@@ -297,6 +305,11 @@ export default function LaporanPerTanggal({
                 Menu Terjual
               </h3>
               <HBarList
+                ariaLabel={
+                  top5Menu.length > 0
+                    ? `Menu terjual ${ringkasan.labelHari}, tertinggi ${top5Menu[0].nama} (${top5Menu[0].qty} terjual)`
+                    : `Menu terjual ${ringkasan.labelHari}`
+                }
                 emptyText="Belum ada data penjualan."
                 items={top5Menu.map((m) => ({ label: m.nama, value: m.qty }))}
               />
@@ -314,10 +327,15 @@ export default function LaporanPerTanggal({
                 Jam Ramai
               </h3>
               <BarChart
-                ariaLabel={`Diagram batang jam ramai ${ringkasan.labelHari}`}
+                ariaLabel={
+                  jamRamaiData.highlightIndex !== undefined
+                    ? `Jam ramai ${ringkasan.labelHari}, paling ramai pukul ${jamRamaiData.items[jamRamaiData.highlightIndex].label}:00`
+                    : `Jam ramai ${ringkasan.labelHari}`
+                }
                 series={[{ name: "Transaksi", color: "var(--forest)" }]}
                 highlightIndex={jamRamaiData.highlightIndex}
                 highlightColor="var(--rust)"
+                integerTicks
                 formatValue={(v) => `${v} transaksi`}
                 items={jamRamaiData.items}
               />
