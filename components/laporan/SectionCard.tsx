@@ -30,7 +30,7 @@ export default function SectionCard({
               {title}
             </h2>
             {badge && (
-              <span className="inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide shrink-0">
+              <span className="inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide shrink-0">
                 {badge}
               </span>
             )}

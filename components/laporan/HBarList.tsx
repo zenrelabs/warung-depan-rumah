@@ -29,12 +29,12 @@ export default function HBarList({
           <div key={item.label} className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="min-w-0 break-words font-medium text-[var(--walnut)]">
-                <span className="font-mono text-xs text-[var(--walnut-soft)] mr-1.5">
+                <span className="font-sans tabular-nums text-xs text-[var(--walnut-soft)] mr-1.5">
                   {idx + 1}.
                 </span>
                 {item.label}
               </span>
-              <span className="shrink-0 font-mono text-xs text-[var(--walnut-soft)]">
+              <span className="shrink-0 font-sans tabular-nums text-xs text-[var(--walnut-soft)]">
                 {item.value} {item.unit ?? "terjual"}
               </span>
             </div>

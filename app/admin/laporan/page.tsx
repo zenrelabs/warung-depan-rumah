@@ -529,13 +529,13 @@ export default function LaporanPage() {
         <div className="space-y-2 text-sm">
           <div className="flex justify-between items-baseline gap-3">
             <span className="min-w-0 break-words">Penjualan (Omset)</span>
-            <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+            <span className="font-sans tabular-nums text-right shrink-0 whitespace-nowrap">
               {formatRupiah(params.omset)}
             </span>
           </div>
           <div className="flex justify-between items-baseline gap-3">
             <span className="min-w-0 break-words">HPP (modal barang terjual)</span>
-            <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+            <span className="font-sans tabular-nums text-right shrink-0 whitespace-nowrap">
               -{formatRupiah(params.hpp)}
             </span>
           </div>
@@ -547,7 +547,7 @@ export default function LaporanPage() {
               </span>
             </span>
             <span
-              className={`font-mono tabular-nums text-right shrink-0 whitespace-nowrap ${
+              className={`font-sans tabular-nums text-right shrink-0 whitespace-nowrap ${
                 params.labaKotor < 0 ? "text-[var(--red)]" : ""
               }`}
             >
@@ -568,7 +568,7 @@ export default function LaporanPage() {
                   className="pl-4 flex justify-between items-baseline gap-3 text-xs sm:text-sm text-[var(--walnut-soft)]"
                 >
                   <span className="min-w-0 break-words">{kat.label}</span>
-                  <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+                  <span className="font-sans tabular-nums text-right shrink-0 whitespace-nowrap">
                     {formatRupiah(kat.total)}
                   </span>
                 </div>
@@ -578,7 +578,7 @@ export default function LaporanPage() {
 
           <div className="flex justify-between items-baseline gap-3 pt-1 font-medium">
             <span className="min-w-0 break-words">Total Biaya Operasional</span>
-            <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+            <span className="font-sans tabular-nums text-right shrink-0 whitespace-nowrap">
               -{formatRupiah(params.biaya)}
             </span>
           </div>
@@ -594,7 +594,7 @@ export default function LaporanPage() {
                 ({formatPercent(params.marginBersih)})
               </span>
             </span>
-            <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+            <span className="font-sans tabular-nums text-right shrink-0 whitespace-nowrap">
               {formatRupiah(params.labaBersih)}
             </span>
           </div>
@@ -604,7 +604,7 @@ export default function LaporanPage() {
           <div className="space-y-1">
             <div className="flex justify-between text-xs text-[var(--walnut-soft)]">
               <span>Margin Kotor</span>
-              <span className="font-mono font-semibold text-[var(--walnut)]">
+              <span className="font-sans tabular-nums font-semibold text-[var(--walnut)]">
                 {formatPercent(params.marginKotor)}
               </span>
             </div>
@@ -619,7 +619,7 @@ export default function LaporanPage() {
             <div className="flex justify-between text-xs text-[var(--walnut-soft)]">
               <span>Margin Bersih</span>
               <span
-                className={`font-mono font-semibold ${
+                className={`font-sans tabular-nums font-semibold ${
                   params.marginBersih < 0 ? "text-[var(--red)]" : "text-[var(--walnut)]"
                 }`}
               >
@@ -708,11 +708,11 @@ export default function LaporanPage() {
         : "text-[var(--forest)]";
     return (
       <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] shadow-sm p-4 flex flex-col gap-1.5 min-w-0">
-        <p className="text-[11px] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
+        <p className="text-[0.6875rem] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
           {params.label}
         </p>
         <FitText
-          className={`font-mono tabular-nums text-xl md:text-2xl font-bold ${toneClass}`}
+          className={`font-sans tabular-nums text-xl md:text-2xl font-bold ${toneClass}`}
           title={params.value}
         >
           {params.value}
@@ -720,7 +720,7 @@ export default function LaporanPage() {
         <div className="flex items-center flex-wrap gap-1.5 mt-auto pt-0.5">
           {params.selisih !== null && (
             <span
-              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${
                 params.selisih >= 0
                   ? "bg-[var(--green-tint)] text-[var(--green-ok)]"
                   : "bg-[var(--red-tint)] text-[var(--red)]"
@@ -1068,7 +1068,7 @@ export default function LaporanPage() {
                         {e.kategori}
                         {e.keterangan ? ` — ${e.keterangan}` : ""}
                       </span>
-                      <span className="text-[var(--red)] font-mono shrink-0 whitespace-nowrap">
+                      <span className="text-[var(--red)] font-sans tabular-nums shrink-0 whitespace-nowrap">
                         -{formatRupiah(e.nominal)}
                       </span>
                     </li>
@@ -1191,7 +1191,7 @@ export default function LaporanPage() {
                   ? formatRupiah(bestDaySelectedMonth.omset)
                   : "Belum ada data"
               }
-              valueTone="rust"
+              valueTone="forest"
             />
             <KpiCard
               label="Jam Tersibuk"
@@ -1209,15 +1209,15 @@ export default function LaporanPage() {
             {perkiraanOmsetAkhirBulan !== null && (
               <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] shadow-sm p-4 flex flex-col gap-1.5 min-w-0">
                 <div className="flex items-center justify-between gap-1.5">
-                  <p className="text-[11px] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
+                  <p className="text-[0.6875rem] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
                     Perkiraan Omset Akhir Bulan
                   </p>
-                  <span className="inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shrink-0">
+                  <span className="inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wide shrink-0">
                     Perkiraan
                   </span>
                 </div>
                 <FitText
-                  className="font-mono tabular-nums text-xl md:text-2xl font-bold text-[var(--rust)]"
+                  className="font-sans tabular-nums text-xl md:text-2xl font-bold text-[var(--forest)]"
                   title={formatRupiah(perkiraanOmsetAkhirBulan)}
                 >
                   {formatRupiah(perkiraanOmsetAkhirBulan)}
@@ -1375,7 +1375,7 @@ export default function LaporanPage() {
                       {e.kategori}
                       {e.keterangan ? ` — ${e.keterangan}` : ""}
                     </span>
-                    <span className="text-[var(--red)] font-mono shrink-0 whitespace-nowrap">
+                    <span className="text-[var(--red)] font-sans tabular-nums shrink-0 whitespace-nowrap">
                       -{formatRupiah(e.nominal)}
                     </span>
                   </li>

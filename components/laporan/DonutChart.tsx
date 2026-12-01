@@ -103,11 +103,11 @@ export default function DonutChart({
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="w-[58%] min-w-0 flex flex-col items-center justify-center text-center">
             {centerLabel && (
-              <span className="text-[10px] uppercase tracking-wide text-[var(--walnut-soft)]">
+              <span className="text-[0.6875rem] uppercase tracking-wide text-[var(--walnut-soft)]">
                 {centerLabel}
               </span>
             )}
-            <FitText className="font-mono text-xs font-bold text-[var(--forest-dark)] leading-tight text-center">
+            <FitText className="font-sans tabular-nums text-xs font-bold text-[var(--forest-dark)] leading-tight text-center">
               {centerValue}
             </FitText>
           </div>
@@ -131,7 +131,7 @@ export default function DonutChart({
                   {d.label}
                 </span>
               </div>
-              <div className="shrink-0 text-right font-mono text-xs flex flex-wrap items-baseline justify-end gap-x-2">
+              <div className="shrink-0 text-right font-sans tabular-nums text-xs flex flex-wrap items-baseline justify-end gap-x-2">
                 <span className="font-semibold text-[var(--walnut)]">
                   {formatValue(d.value)}
                 </span>

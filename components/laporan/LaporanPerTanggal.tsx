@@ -36,7 +36,9 @@ const BULAN_SINGKAT = [
 ];
 
 function formatRupiah(n: number): string {
-  return "Rp " + Math.round(Number.isFinite(n) ? n : 0).toLocaleString("id-ID");
+  const bulat = Math.round(Number.isFinite(n) ? n : 0);
+  const abs = Math.abs(bulat).toLocaleString("id-ID");
+  return bulat < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
 }
 
 function formatTanggalSingkat(hariKey: string): string {
@@ -211,6 +213,7 @@ export default function LaporanPerTanggal({
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
+          variant="soft"
           label="Omset"
           value={formatRupiah(ringkasan.omset)}
           deltaPercent={
@@ -227,17 +230,20 @@ export default function LaporanPerTanggal({
           valueTone="forest"
         />
         <KpiCard
+          variant="soft"
           label="Transaksi"
           value={String(ringkasan.jumlahTransaksi)}
           subtext="Pesanan lunas"
           valueTone="forest"
         />
         <KpiCard
+          variant="soft"
           label="Rata-rata per Pesanan"
           value={formatRupiah(ringkasan.rataPerPesanan)}
           subtext="Per pesanan"
         />
         <KpiCard
+          variant="soft"
           label="Laba Kotor"
           value={formatRupiah(ringkasan.labaKotor)}
           subtext={`HPP ${formatRupiah(ringkasan.hpp)}`}
@@ -246,10 +252,10 @@ export default function LaporanPerTanggal({
       </div>
 
       {ringkasan.pengeluaranTotal > 0 && (
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] p-3.5 space-y-2">
-          <p className="text-sm font-semibold text-[var(--walnut)]">
+        <div className="border-t border-[var(--line)] pt-4 space-y-2">
+          <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)]">
             {`Pengeluaran hari ini: ${formatRupiah(ringkasan.pengeluaranTotal)} (${ringkasan.pengeluaranRinci.length} item)`}
-          </p>
+          </h3>
           <ul className="divide-y divide-[var(--line)]">
             {ringkasan.pengeluaranRinci.map((item, idx) => (
               <li key={idx} className="flex justify-between gap-3 py-1.5 text-xs sm:text-sm">
@@ -257,7 +263,7 @@ export default function LaporanPerTanggal({
                   {item.kategori}
                   {item.keterangan ? ` — ${item.keterangan}` : ""}
                 </span>
-                <span className="font-mono text-[var(--red)] shrink-0 whitespace-nowrap">
+                <span className="font-sans tabular-nums text-[var(--red)] shrink-0 whitespace-nowrap">
                   -{formatRupiah(item.nominal)}
                 </span>
               </li>
@@ -267,10 +273,10 @@ export default function LaporanPerTanggal({
       )}
 
       {ringkasan.jumlahTransaksi > 0 ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3 min-w-0">
-              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+        <div className="space-y-5">
+          <div className="border-t border-[var(--line)] pt-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-3 min-w-0">
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)]">
                 Metode Bayar
               </h3>
               <DonutChart
@@ -286,8 +292,8 @@ export default function LaporanPerTanggal({
               />
             </div>
 
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3 min-w-0">
-              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+            <div className="space-y-3 min-w-0">
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)]">
                 Menu Terjual
               </h3>
               <HBarList
@@ -303,8 +309,8 @@ export default function LaporanPerTanggal({
           </div>
 
           {jamRamaiData.items.length > 0 && (
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3">
-              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+            <div className="border-t border-[var(--line)] pt-5 space-y-3">
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)]">
                 Jam Ramai
               </h3>
               <BarChart
@@ -318,12 +324,12 @@ export default function LaporanPerTanggal({
             </div>
           )}
 
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 space-y-2">
+          <div className="border-t border-[var(--line)] pt-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+              <h3 className="text-[0.6875rem] uppercase tracking-wider font-semibold text-[var(--walnut-soft)]">
                 Transaksi
               </h3>
-              <span className="text-xs text-[var(--walnut-soft)]">
+              <span className="text-xs font-sans tabular-nums text-[var(--walnut-soft)]">
                 {`${ringkasan.transaksi.length} pesanan lunas`}
               </span>
             </div>
@@ -341,7 +347,7 @@ export default function LaporanPerTanggal({
                       {trx.jam} WITA · {trx.metode}
                     </div>
                   </div>
-                  <span className="font-mono font-bold text-[var(--walnut)] shrink-0 whitespace-nowrap">
+                  <span className="font-sans tabular-nums font-bold text-[var(--walnut)] shrink-0 whitespace-nowrap">
                     {formatRupiah(trx.total)}
                   </span>
                 </li>
@@ -355,14 +361,14 @@ export default function LaporanPerTanggal({
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/50 p-4 text-sm text-[var(--walnut-soft)]">
+        <div className="border-t border-[var(--line)] pt-4 text-sm text-[var(--walnut-soft)]">
           Tidak ada transaksi lunas pada tanggal ini.
           {(ringkasan.jumlahDibatalkan > 0 || ringkasan.jumlahBelumSelesai > 0) &&
             ` (${ringkasan.jumlahDibatalkan} dibatalkan, ${ringkasan.jumlahBelumSelesai} belum selesai)`}
         </div>
       )}
 
-      <p className="text-xs text-[var(--walnut-soft)]">
+      <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--walnut-soft)]">
         {`Hanya pesanan lunas yang tidak dibatalkan yang dihitung. Dibatalkan: ${ringkasan.jumlahDibatalkan}. Belum selesai: ${ringkasan.jumlahBelumSelesai}.`}
       </p>
     </SectionCard>
