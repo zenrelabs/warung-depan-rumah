@@ -1,6 +1,7 @@
 import {
   bulanLabel,
   bulanLabelSingkat,
+  formatJamMenitWita,
   geserBulanKey,
   hariIniWita,
   hariTerbaik,
@@ -337,4 +338,181 @@ export function buatRekapBulanan(input: BuatRekapInput): RekapBulananItem[] {
   }
 
   return hasil;
+}
+
+export type RingkasanHarian = {
+  hariKey: string;
+  labelHari: string;
+  omset: number;
+  jumlahTransaksi: number;
+  rataPerPesanan: number;
+  hpp: number;
+  labaKotor: number;
+  marginKotor: number;
+  pengeluaranTotal: number;
+  pengeluaranRinci: {
+    kategori: string;
+    keterangan: string | null;
+    nominal: number;
+  }[];
+  metodeBayar: { label: string; jumlahTransaksi: number; total: number; persen: number }[];
+  menuTerjual: { nama: string; qty: number; omset: number }[];
+  perJam: number[];
+  transaksi: {
+    id: number;
+    kodePesanan: string;
+    nomorBulan: number | null;
+    jam: string;
+    metode: string;
+    total: number;
+  }[];
+  jumlahDibatalkan: number;
+  jumlahBelumSelesai: number;
+  hariSebelumnya: {
+    hariKey: string;
+    omset: number;
+    jumlahTransaksi: number;
+    persenOmset: number | null;
+  };
+};
+
+export function geserHariKey(hariKey: string, n: number): string {
+  const [y, m, d] = hariKey.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  const tahun = dt.getUTCFullYear();
+  const bulan = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const tgl = String(dt.getUTCDate()).padStart(2, "0");
+  return `${tahun}-${bulan}-${tgl}`;
+}
+
+export function buatRingkasanHarian(input: {
+  orders: Order[];
+  expenses: Expense[];
+  menuModalMap: MenuModalMap;
+  orderModalMap: OrderModalMap;
+  hariKey: string;
+}): RingkasanHarian {
+  const { orders, expenses, menuModalMap, orderModalMap, hariKey } = input;
+
+  const [tahun, bulan, tanggal] = hariKey.split("-").map(Number);
+  const labelHari = new Date(
+    Date.UTC(tahun || 1970, (bulan || 1) - 1, tanggal || 1)
+  ).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+  const ordersPadaTanggal = orders.filter(
+    (o) => toWita(o.created_at).hariKey === hariKey
+  );
+  const jumlahDibatalkan = ordersPadaTanggal.filter(
+    (o) => o.status === "Dibatalkan"
+  ).length;
+  const jumlahBelumSelesai = ordersPadaTanggal.filter(
+    (o) => o.status === "Diproses"
+  ).length;
+
+  const paidOrders = orders.filter((o) => o.paid && o.status !== "Dibatalkan");
+  const ordersHari = paidOrders.filter(
+    (o) => toWita(o.created_at).hariKey === hariKey
+  );
+  const expensesHari = expenses.filter(
+    (e) => toWita(e.tanggal).hariKey === hariKey
+  );
+
+  const omset = ordersHari.reduce((sum, o) => sum + o.total, 0);
+  const jumlahTransaksi = ordersHari.length;
+  const rataPerPesanan = rataRataPerPesanan(omset, jumlahTransaksi);
+  const hpp = hitungHPPDenganMap(ordersHari, orderModalMap, menuModalMap);
+  const labaKotor = omset - hpp;
+  const marginKotor = omset > 0 ? (labaKotor / omset) * 100 : 0;
+
+  const pengeluaranTotal = expensesHari.reduce((sum, e) => sum + e.nominal, 0);
+  const pengeluaranRinci = expensesHari.map((e) => ({
+    kategori: e.kategori,
+    keterangan: e.keterangan,
+    nominal: e.nominal,
+  }));
+
+  const metodeCountMap: Record<string, number> = {};
+  for (const o of ordersHari) {
+    const label = o.payment_method?.trim() || "Lainnya";
+    metodeCountMap[label] = (metodeCountMap[label] || 0) + 1;
+  }
+  const metodeBayar = perMetodeBayar(ordersHari).map((item) => ({
+    label: item.label,
+    jumlahTransaksi: metodeCountMap[item.label] || 0,
+    total: item.value,
+    persen: omset > 0 ? (item.value / omset) * 100 : 0,
+  }));
+
+  const menuMap: Record<string, { qty: number; omset: number }> = {};
+  for (const o of ordersHari) {
+    for (const it of o.items) {
+      if (!menuMap[it.name]) {
+        menuMap[it.name] = { qty: 0, omset: 0 };
+      }
+      menuMap[it.name].qty += it.qty;
+      menuMap[it.name].omset += it.qty * it.price;
+    }
+  }
+  const menuTerjual = Object.entries(menuMap)
+    .map(([nama, val]) => ({ nama, qty: val.qty, omset: val.omset }))
+    .sort((a, b) => b.qty - a.qty || b.omset - a.omset);
+
+  const perJam = pesananPerJam(ordersHari);
+
+  const transaksi = ordersHari
+    .slice()
+    .sort((a, b) => {
+      const ta = new Date(a.created_at).getTime();
+      const tb = new Date(b.created_at).getTime();
+      const diff =
+        (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+      return diff !== 0 ? diff : b.id - a.id;
+    })
+    .map((o) => ({
+      id: o.id,
+      kodePesanan: o.kode_pesanan,
+      nomorBulan: o.nomor_bulan ?? null,
+      jam: formatJamMenitWita(o.created_at),
+      metode: o.payment_method?.trim() || "Lainnya",
+      total: o.total,
+    }));
+
+  const prevHariKey = geserHariKey(hariKey, -1);
+  const prevOrders = paidOrders.filter(
+    (o) => toWita(o.created_at).hariKey === prevHariKey
+  );
+  const prevOmset = prevOrders.reduce((sum, o) => sum + o.total, 0);
+  const persenOmset =
+    prevOmset > 0 ? Math.round(((omset - prevOmset) / prevOmset) * 100) : null;
+
+  return {
+    hariKey,
+    labelHari,
+    omset,
+    jumlahTransaksi,
+    rataPerPesanan,
+    hpp,
+    labaKotor,
+    marginKotor,
+    pengeluaranTotal,
+    pengeluaranRinci,
+    metodeBayar,
+    menuTerjual,
+    perJam,
+    transaksi,
+    jumlahDibatalkan,
+    jumlahBelumSelesai,
+    hariSebelumnya: {
+      hariKey: prevHariKey,
+      omset: prevOmset,
+      jumlahTransaksi: prevOrders.length,
+      persenOmset,
+    },
+  };
 }

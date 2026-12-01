@@ -1,0 +1,362 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { hariIniWita, warnaMetodeBayar } from "@/lib/laporan";
+import { buatRingkasanHarian, geserHariKey } from "@/lib/ringkasan";
+import SectionCard from "@/components/laporan/SectionCard";
+import KpiCard from "@/components/laporan/KpiCard";
+import DonutChart from "@/components/laporan/DonutChart";
+import HBarList from "@/components/laporan/HBarList";
+import BarChart from "@/components/laporan/BarChart";
+import type { Expense, MenuModalMap, Order, OrderModalMap } from "@/lib/types";
+
+type LaporanPerTanggalProps = {
+  orders: Order[];
+  expenses: Expense[];
+  menuModalMap: MenuModalMap;
+  orderModalMap: OrderModalMap;
+};
+
+const BATAS_BAWAH = "2026-09-01";
+const BULAN_SINGKAT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+function formatRupiah(n: number): string {
+  return "Rp " + Math.round(Number.isFinite(n) ? n : 0).toLocaleString("id-ID");
+}
+
+function formatTanggalSingkat(hariKey: string): string {
+  const [, b, t] = hariKey.split("-").map(Number);
+  const bln = BULAN_SINGKAT[(b || 1) - 1] ?? "";
+  return `${t} ${bln}`;
+}
+
+function validasiHariKey(val: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const [y, m, d] = val.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() + 1 === m &&
+    dt.getUTCDate() === d
+  );
+}
+
+export default function LaporanPerTanggal({
+  orders,
+  expenses,
+  menuModalMap,
+  orderModalMap,
+}: LaporanPerTanggalProps) {
+  const hariIniKey = useMemo(() => hariIniWita(), []);
+  const batasAtas = hariIniKey >= BATAS_BAWAH ? hariIniKey : BATAS_BAWAH;
+  const kemarinKey = useMemo(() => geserHariKey(hariIniKey, -1), [hariIniKey]);
+
+  const [tanggalDipilih, setTanggalDipilih] = useState<string>(() =>
+    kemarinKey >= BATAS_BAWAH && kemarinKey <= batasAtas ? kemarinKey : batasAtas
+  );
+
+  const ringkasan = useMemo(
+    () =>
+      buatRingkasanHarian({
+        orders,
+        expenses,
+        menuModalMap,
+        orderModalMap,
+        hariKey: tanggalDipilih,
+      }),
+    [orders, expenses, menuModalMap, orderModalMap, tanggalDipilih]
+  );
+
+  const jamRamaiData = useMemo(() => {
+    let firstHour = -1;
+    let lastHour = -1;
+    for (let h = 0; h < ringkasan.perJam.length; h++) {
+      if (ringkasan.perJam[h] > 0) {
+        if (firstHour === -1) firstHour = h;
+        lastHour = h;
+      }
+    }
+    if (firstHour === -1) {
+      return { items: [], highlightIndex: undefined as number | undefined };
+    }
+    const items: { label: string; values: number[]; tooltip: string }[] = [];
+    let bestIdx = 0;
+    let bestCount = -1;
+    for (let h = firstHour; h <= lastHour; h++) {
+      const count = ringkasan.perJam[h];
+      const idx = items.length;
+      if (count > bestCount) {
+        bestCount = count;
+        bestIdx = idx;
+      }
+      items.push({
+        label: String(h).padStart(2, "0"),
+        values: [count],
+        tooltip: `Jam ${String(h).padStart(2, "0")}:00 WITA — ${count} transaksi`,
+      });
+    }
+    return { items, highlightIndex: bestIdx };
+  }, [ringkasan.perJam]);
+
+  function handleChangeTanggal(val: string) {
+    if (!val || !validasiHariKey(val)) return;
+    if (val < BATAS_BAWAH) {
+      setTanggalDipilih(BATAS_BAWAH);
+      return;
+    }
+    if (val > batasAtas) {
+      setTanggalDipilih(batasAtas);
+      return;
+    }
+    setTanggalDipilih(val);
+  }
+
+  const diBatasBawah = tanggalDipilih <= BATAS_BAWAH;
+  const diBatasAtas = tanggalDipilih >= batasAtas;
+  const hariIniNonaktif =
+    hariIniKey < BATAS_BAWAH ||
+    hariIniKey > batasAtas ||
+    tanggalDipilih === hariIniKey;
+  const kemarinNonaktif =
+    kemarinKey < BATAS_BAWAH ||
+    kemarinKey > batasAtas ||
+    tanggalDipilih === kemarinKey;
+
+  const top5Menu = ringkasan.menuTerjual.slice(0, 5);
+  const sisaMenu = Math.max(0, ringkasan.menuTerjual.length - 5);
+  const transaksiTampil = ringkasan.transaksi.slice(0, 100);
+  const sisaTransaksi = Math.max(0, ringkasan.transaksi.length - 100);
+
+  return (
+    <SectionCard
+      title="Omset per Tanggal"
+      subtitle="Lihat tanggal yang belum sempat dibuka"
+    >
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleChangeTanggal(geserHariKey(tanggalDipilih, -1))}
+            disabled={diBatasBawah}
+            aria-label="Hari sebelumnya"
+            className="order-2 sm:order-1 min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            ←
+          </button>
+
+          <input
+            type="date"
+            min={BATAS_BAWAH}
+            max={batasAtas}
+            value={tanggalDipilih}
+            onChange={(e) => handleChangeTanggal(e.target.value)}
+            aria-label="Pilih tanggal laporan"
+            className="order-1 sm:order-2 w-full sm:w-auto min-h-[44px] rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2 text-base md:text-sm font-medium text-[var(--walnut)]"
+          />
+
+          <button
+            type="button"
+            onClick={() => handleChangeTanggal(geserHariKey(tanggalDipilih, 1))}
+            disabled={diBatasAtas}
+            aria-label="Hari berikutnya"
+            className="order-3 min-h-[44px] min-w-[44px] px-3 rounded-lg border border-[var(--line)] bg-[var(--cream)] text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream-alt)] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            →
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleChangeTanggal(kemarinKey)}
+            disabled={kemarinNonaktif}
+            className="order-4 min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--white)] text-xs sm:text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream)] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Kemarin
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleChangeTanggal(hariIniKey)}
+            disabled={hariIniNonaktif}
+            className="order-5 min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--white)] text-xs sm:text-sm font-semibold text-[var(--walnut)] hover:bg-[var(--cream)] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Hari Ini
+          </button>
+        </div>
+
+        <p className="text-sm font-semibold text-[var(--forest-dark)]">
+          {ringkasan.labelHari}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <KpiCard
+          label="Omset"
+          value={formatRupiah(ringkasan.omset)}
+          deltaPercent={
+            ringkasan.hariSebelumnya.omset > 0
+              ? ringkasan.hariSebelumnya.persenOmset
+              : null
+          }
+          subtext={
+            ringkasan.hariSebelumnya.persenOmset !== null &&
+            ringkasan.hariSebelumnya.omset > 0
+              ? `dari ${formatTanggalSingkat(ringkasan.hariSebelumnya.hariKey)}`
+              : undefined
+          }
+          valueTone="forest"
+        />
+        <KpiCard
+          label="Transaksi"
+          value={String(ringkasan.jumlahTransaksi)}
+          subtext="Pesanan lunas"
+          valueTone="forest"
+        />
+        <KpiCard
+          label="Rata-rata per Pesanan"
+          value={formatRupiah(ringkasan.rataPerPesanan)}
+          subtext="Per pesanan"
+        />
+        <KpiCard
+          label="Laba Kotor"
+          value={formatRupiah(ringkasan.labaKotor)}
+          subtext={`HPP ${formatRupiah(ringkasan.hpp)}`}
+          valueTone={ringkasan.labaKotor < 0 ? "red" : "forest"}
+        />
+      </div>
+
+      {ringkasan.pengeluaranTotal > 0 && (
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] p-3.5 space-y-2">
+          <p className="text-sm font-semibold text-[var(--walnut)]">
+            {`Pengeluaran hari ini: ${formatRupiah(ringkasan.pengeluaranTotal)} (${ringkasan.pengeluaranRinci.length} item)`}
+          </p>
+          <ul className="divide-y divide-[var(--line)]">
+            {ringkasan.pengeluaranRinci.map((item, idx) => (
+              <li key={idx} className="flex justify-between gap-3 py-1.5 text-xs sm:text-sm">
+                <span className="min-w-0 break-words text-[var(--walnut)]">
+                  {item.kategori}
+                  {item.keterangan ? ` — ${item.keterangan}` : ""}
+                </span>
+                <span className="font-mono text-[var(--red)] shrink-0 whitespace-nowrap">
+                  -{formatRupiah(item.nominal)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {ringkasan.jumlahTransaksi > 0 ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3 min-w-0">
+              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+                Metode Bayar
+              </h3>
+              <DonutChart
+                ariaLabel={`Komposisi metode bayar ${ringkasan.labelHari}`}
+                centerLabel="Total Omset"
+                centerValue={formatRupiah(ringkasan.omset)}
+                formatValue={formatRupiah}
+                data={ringkasan.metodeBayar.map((item) => ({
+                  label: item.label,
+                  value: item.total,
+                  color: warnaMetodeBayar(item.label),
+                }))}
+              />
+            </div>
+
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3 min-w-0">
+              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+                Menu Terjual
+              </h3>
+              <HBarList
+                emptyText="Belum ada data penjualan."
+                items={top5Menu.map((m) => ({ label: m.nama, value: m.qty }))}
+              />
+              {sisaMenu > 0 && (
+                <p className="text-xs text-[var(--walnut-soft)]">
+                  {`dan ${sisaMenu} menu lain`}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {jamRamaiData.items.length > 0 && (
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/40 p-4 space-y-3">
+              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+                Jam Ramai
+              </h3>
+              <BarChart
+                ariaLabel={`Diagram batang jam ramai ${ringkasan.labelHari}`}
+                series={[{ name: "Transaksi", color: "var(--forest)" }]}
+                highlightIndex={jamRamaiData.highlightIndex}
+                highlightColor="var(--rust)"
+                formatValue={(v) => `${v} transaksi`}
+                items={jamRamaiData.items}
+              />
+            </div>
+          )}
+
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-semibold text-[var(--forest)]">
+                Transaksi
+              </h3>
+              <span className="text-xs text-[var(--walnut-soft)]">
+                {`${ringkasan.transaksi.length} pesanan lunas`}
+              </span>
+            </div>
+            <ul className="divide-y divide-[var(--line)]">
+              {transaksiTampil.map((trx) => (
+                <li
+                  key={trx.id}
+                  className="flex items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono font-semibold text-[var(--forest-dark)]">
+                      {trx.kodePesanan}
+                    </div>
+                    <div className="text-xs text-[var(--walnut-soft)]">
+                      {trx.jam} WITA · {trx.metode}
+                    </div>
+                  </div>
+                  <span className="font-mono font-bold text-[var(--walnut)] shrink-0 whitespace-nowrap">
+                    {formatRupiah(trx.total)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {sisaTransaksi > 0 && (
+              <p className="text-xs text-[var(--walnut-soft)] pt-1">
+                {`dan ${sisaTransaksi} transaksi lain`}
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)]/50 p-4 text-sm text-[var(--walnut-soft)]">
+          Tidak ada transaksi lunas pada tanggal ini.
+          {(ringkasan.jumlahDibatalkan > 0 || ringkasan.jumlahBelumSelesai > 0) &&
+            ` (${ringkasan.jumlahDibatalkan} dibatalkan, ${ringkasan.jumlahBelumSelesai} belum selesai)`}
+        </div>
+      )}
+
+      <p className="text-xs text-[var(--walnut-soft)]">
+        {`Hanya pesanan lunas yang tidak dibatalkan yang dihitung. Dibatalkan: ${ringkasan.jumlahDibatalkan}. Belum selesai: ${ringkasan.jumlahBelumSelesai}.`}
+      </p>
+    </SectionCard>
+  );
+}

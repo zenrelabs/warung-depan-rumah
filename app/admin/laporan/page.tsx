@@ -38,6 +38,7 @@ import KpiCard from "@/components/laporan/KpiCard";
 import BarChart from "@/components/laporan/BarChart";
 import DonutChart from "@/components/laporan/DonutChart";
 import HBarList from "@/components/laporan/HBarList";
+import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
 import type { AdminProfile, Order, Expense, MenuItem, MenuModalMap, OrderModalMap } from "@/lib/types";
 
 const LAPORAN_BULANAN_MULAI = "2026-09";
@@ -612,6 +613,13 @@ export default function LaporanPage() {
               valueTone="forest"
             />
           </section>
+
+          <LaporanPerTanggal
+            orders={orders}
+            expenses={expenses}
+            menuModalMap={menuModalMap}
+            orderModalMap={orderModalMap}
+          />
 
           <RingkasanPembayaran
             periods={[
