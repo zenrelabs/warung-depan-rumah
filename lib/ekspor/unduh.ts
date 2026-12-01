@@ -28,6 +28,10 @@ export function namaFileLaporanPdf(namaToko: string, bulanKey: string): string {
   return `Laporan_${bersihkanNamaFile(namaToko)}_${bulanKey}.pdf`;
 }
 
+export function namaFileLaporanPng(namaToko: string, bulanKey: string): string {
+  return `Laporan_${bersihkanNamaFile(namaToko)}_${bulanKey}.png`;
+}
+
 export function namaFileBackupXlsx(namaToko: string, tanggalWita: string): string {
   return `Backup_Lengkap_${bersihkanNamaFile(namaToko)}_${tanggalWita}.xlsx`;
 }

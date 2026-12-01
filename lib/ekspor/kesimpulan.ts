@@ -1,4 +1,4 @@
-import { hariIniWita } from "@/lib/laporan";
+import { bulanLabel, geserBulanKey, hariIniWita } from "@/lib/laporan";
 import type { RingkasanBulanan, StatusKeuangan } from "@/lib/ringkasan";
 import { bersihkanTeks } from "@/lib/ekspor/teks";
 
@@ -53,7 +53,7 @@ export function buatKesimpulan(
 ): KesimpulanBulanan {
   const labelBersih = bersihkanTeks(r.label);
 
-  let catatan: string | null = null;
+  const catatanBagian: string[] = [];
   if (r.produkModalBelumDiisi.length > 0) {
     const namaBersih = r.produkModalBelumDiisi
       .map((nama) => bersihkanTeks(nama))
@@ -62,9 +62,17 @@ export function buatKesimpulan(
     const daftar =
       namaBersih.length > 3 ? `${tigaPertama}, dan lainnya` : tigaPertama;
     if (daftar) {
-      catatan = `Harga modal belum diisi untuk ${daftar}; laba dapat lebih kecil dari angka sebenarnya.`;
+      catatanBagian.push(
+        `Harga modal belum diisi untuk ${daftar}; laba dapat lebih kecil dari angka sebenarnya.`
+      );
     }
   }
+  if (r.jumlahTransaksi > 0 && r.biaya === 0) {
+    catatanBagian.push(
+      "Belum ada pengeluaran tercatat; laba bersih belum memperhitungkan biaya operasional (termasuk gaji)."
+    );
+  }
+  const catatan = catatanBagian.length > 0 ? catatanBagian.join(" ") : null;
 
   if (r.jumlahTransaksi === 0) {
     return {
@@ -129,4 +137,22 @@ export function buatKesimpulan(
     kalimat: bersihkanTeks(bagian.join(" ")),
     catatan,
   };
+}
+
+export function buatKalimatRingkas(r: RingkasanBulanan): string {
+  if (r.jumlahTransaksi === 0) {
+    return "Belum ada transaksi tercatat";
+  }
+  if (!r.bulanLalu || r.bulanLalu.persenOmset === null) {
+    return "Belum ada data bulan sebelumnya";
+  }
+  const prevLabel = bersihkanTeks(bulanLabel(geserBulanKey(r.bulanKey, -1)));
+  const p = r.bulanLalu.persenOmset;
+  if (p > 0) {
+    return bersihkanTeks(`Omset naik ${p}% dibanding ${prevLabel}`);
+  }
+  if (p < 0) {
+    return bersihkanTeks(`Omset turun ${Math.abs(p)}% dibanding ${prevLabel}`);
+  }
+  return bersihkanTeks(`Omset sama dibanding ${prevLabel}`);
 }

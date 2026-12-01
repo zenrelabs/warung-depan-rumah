@@ -63,6 +63,14 @@ export function paletDariTema(themeColor?: string) {
   };
 }
 
+export function warnaMetodeBayarHex(label: string, palet: PaletLengkap): string {
+  const lower = label.trim().toLowerCase();
+  if (lower === "cash") return palet.aksen;
+  if (lower === "qris") return PALET_TEMA.merah.aksen;
+  if (lower.includes("transfer")) return PALET_TEMA.biru.aksen;
+  return palet.peringatanTeks;
+}
+
 export function hexKeArgb(hex: string): string {
   return "FF" + hex.replace("#", "").toUpperCase();
 }

@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getMyProfile } from "@/lib/queries";
-import { bulanKeyDariDate, bulanLabel, geserBulanKey, hariIniWita } from "@/lib/laporan";
+import {
+  bulanKeyDariDate,
+  bulanLabel,
+  geserBulanKey,
+  hariIniWita,
+  toWita,
+} from "@/lib/laporan";
 import { buatRingkasanBulanan } from "@/lib/ringkasan";
 import {
   ORDER_COLUMNS_NO_TOKEN,
@@ -13,10 +19,17 @@ import {
 import { buatXlsxLaporanBulanan, type InfoToko } from "@/lib/ekspor/xlsx-laporan";
 import { buatXlsxBackupLengkap } from "@/lib/ekspor/xlsx-backup";
 import { buatPdfLaporanBulanan } from "@/lib/ekspor/pdf-laporan";
+import { buatPngLaporanBulanan } from "@/lib/ekspor/png-laporan";
 import { muatLogoPng } from "@/lib/ekspor/logo";
+import {
+  catatBackup,
+  getBackupTerakhir,
+  type BackupTerakhir,
+} from "@/lib/ekspor/log-backup";
 import {
   namaFileBackupXlsx,
   namaFileLaporanPdf,
+  namaFileLaporanPng,
   namaFileLaporanXlsx,
   unduhBlob,
 } from "@/lib/ekspor/unduh";
@@ -31,6 +44,39 @@ import type {
 } from "@/lib/types";
 
 const BULAN_MULAI = "2026-09";
+
+const BULAN_SINGKAT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+function formatWaktuLogWita(iso: string): string {
+  const w = toWita(iso);
+  const bln = BULAN_SINGKAT[w.bulan - 1] ?? "";
+  return `${String(w.tanggal).padStart(2, "0")} ${bln} ${w.tahun} ${String(w.jam).padStart(2, "0")}:${String(w.menit).padStart(2, "0")} WITA`;
+}
+
+function labelJenisLaporan(jenis: string): string {
+  if (jenis === "laporan_xlsx") return "Spreadsheet (XLSX)";
+  if (jenis === "laporan_pdf") return "PDF";
+  if (jenis === "laporan_png") return "Gambar (PNG)";
+  return jenis;
+}
+
+function formatKeteranganBulan(keterangan: string | null): string {
+  if (!keterangan) return "";
+  return /^\d{4}-\d{2}$/.test(keterangan) ? bulanLabel(keterangan) : keterangan;
+}
 
 function ekstrakInfoToko(settingsList: { key: string; value: string | null }[]): {
   toko: InfoToko;
@@ -117,10 +163,15 @@ export default function BackupDanLaporanPage() {
 
   const [unduhLaporanLoading, setUnduhLaporanLoading] = useState(false);
   const [unduhPdfLoading, setUnduhPdfLoading] = useState(false);
+  const [unduhPngLoading, setUnduhPngLoading] = useState(false);
   const [unduhBackupLoading, setUnduhBackupLoading] = useState(false);
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [pesanSukses, setPesanSukses] = useState<string | null>(null);
   const [ringkasanBackup, setRingkasanBackup] = useState<Record<string, number> | null>(null);
+  const [logTerakhir, setLogTerakhir] = useState<BackupTerakhir>({
+    backupLengkap: null,
+    laporan: null,
+  });
 
   const monthOptions = useMemo(() => {
     const opts: string[] = [];
@@ -132,12 +183,20 @@ export default function BackupDanLaporanPage() {
     return opts.reverse();
   }, [currentMonthKey]);
 
+  async function segarkanLogTerakhir() {
+    const data = await getBackupTerakhir();
+    setLogTerakhir(data);
+  }
+
   useEffect(() => {
     async function load() {
       setLoading(true);
       try {
         const prof = await getMyProfile();
         setProfile(prof);
+        if (prof?.role === "super") {
+          await segarkanLogTerakhir();
+        }
       } finally {
         setLoading(false);
       }
@@ -154,6 +213,8 @@ export default function BackupDanLaporanPage() {
       const blob = await buatXlsxLaporanBulanan(ringkasan, toko, themeColor);
       unduhBlob(blob, namaFileLaporanXlsx(toko.nama, selectedMonth));
       setPesanSukses(`Laporan ${bulanLabel(selectedMonth)} berhasil diunduh.`);
+      await catatBackup("laporan_xlsx", selectedMonth);
+      await segarkanLogTerakhir();
     } catch (err) {
       console.error(err);
       setPesanError(
@@ -176,6 +237,8 @@ export default function BackupDanLaporanPage() {
       const blob = await buatPdfLaporanBulanan(ringkasan, toko, themeColor, logoDataUrl);
       unduhBlob(blob, namaFileLaporanPdf(toko.nama, selectedMonth));
       setPesanSukses(`Laporan PDF ${bulanLabel(selectedMonth)} berhasil diunduh.`);
+      await catatBackup("laporan_pdf", selectedMonth);
+      await segarkanLogTerakhir();
     } catch (err) {
       console.error(err);
       setPesanError(
@@ -184,6 +247,30 @@ export default function BackupDanLaporanPage() {
       );
     } finally {
       setUnduhPdfLoading(false);
+    }
+  }
+
+  async function handleUnduhLaporanPng() {
+    setUnduhPngLoading(true);
+    setPesanError(null);
+    setPesanSukses(null);
+    try {
+      const { ringkasan, toko, themeColor, logoUrl } =
+        await muatDataLaporanBulanan(selectedMonth);
+      const logoDataUrl = await muatLogoPng(logoUrl);
+      const blob = await buatPngLaporanBulanan(ringkasan, toko, themeColor, logoDataUrl);
+      unduhBlob(blob, namaFileLaporanPng(toko.nama, selectedMonth));
+      setPesanSukses(`Gambar laporan ${bulanLabel(selectedMonth)} berhasil diunduh.`);
+      await catatBackup("laporan_png", selectedMonth);
+      await segarkanLogTerakhir();
+    } catch (err) {
+      console.error(err);
+      setPesanError(
+        "Gagal menyiapkan gambar laporan PNG: " +
+          ((err as { message?: string })?.message || "Coba lagi.")
+      );
+    } finally {
+      setUnduhPngLoading(false);
     }
   }
 
@@ -204,6 +291,11 @@ export default function BackupDanLaporanPage() {
       unduhBlob(blob, namaFileBackupXlsx(toko.nama, hariIniWita()));
       setRingkasanBackup(jumlah);
       setPesanSukses("Backup lengkap berhasil diunduh.");
+      const ringkasanKet = Object.entries(jumlah)
+        .map(([nama, jml]) => `${nama}: ${jml}`)
+        .join(", ");
+      await catatBackup("backup_lengkap", ringkasanKet);
+      await segarkanLogTerakhir();
     } catch (err) {
       console.error(err);
       setPesanError(
@@ -296,7 +388,12 @@ export default function BackupDanLaporanPage() {
           <button
             type="button"
             onClick={handleUnduhLaporanXlsx}
-            disabled={unduhLaporanLoading || unduhPdfLoading || unduhBackupLoading}
+            disabled={
+              unduhLaporanLoading ||
+              unduhPdfLoading ||
+              unduhPngLoading ||
+              unduhBackupLoading
+            }
             className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--forest)] text-white text-sm font-semibold hover:bg-[var(--forest-dark)] disabled:opacity-50"
           >
             {unduhLaporanLoading ? "Menyiapkan..." : "Spreadsheet (XLSX)"}
@@ -305,7 +402,12 @@ export default function BackupDanLaporanPage() {
           <button
             type="button"
             onClick={handleUnduhLaporanPdf}
-            disabled={unduhLaporanLoading || unduhPdfLoading || unduhBackupLoading}
+            disabled={
+              unduhLaporanLoading ||
+              unduhPdfLoading ||
+              unduhPngLoading ||
+              unduhBackupLoading
+            }
             className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--forest)] bg-[var(--white)] text-[var(--forest)] text-sm font-semibold hover:bg-[var(--cream-alt)] disabled:opacity-50"
           >
             {unduhPdfLoading ? "Menyiapkan..." : "PDF"}
@@ -313,13 +415,28 @@ export default function BackupDanLaporanPage() {
 
           <button
             type="button"
-            disabled
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--cream-alt)] text-[var(--walnut-soft)] text-sm font-semibold opacity-60 cursor-not-allowed flex flex-col items-center justify-center leading-tight"
+            onClick={handleUnduhLaporanPng}
+            disabled={
+              unduhLaporanLoading ||
+              unduhPdfLoading ||
+              unduhPngLoading ||
+              unduhBackupLoading
+            }
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[var(--forest)] bg-[var(--white)] text-[var(--forest)] text-sm font-semibold hover:bg-[var(--cream-alt)] disabled:opacity-50"
           >
-            <span>Gambar (PNG)</span>
-            <span className="text-[11px] font-normal">Segera hadir</span>
+            {unduhPngLoading ? "Menyiapkan..." : "Gambar (PNG)"}
           </button>
         </div>
+
+        {logTerakhir.laporan && (
+          <p className="text-xs text-[var(--walnut-soft)]">
+            {`Terakhir diunduh: ${labelJenisLaporan(logTerakhir.laporan.jenis)}${
+              logTerakhir.laporan.keterangan
+                ? ` ${formatKeteranganBulan(logTerakhir.laporan.keterangan)}`
+                : ""
+            } pada ${formatWaktuLogWita(logTerakhir.laporan.waktu)}`}
+          </p>
+        )}
       </SectionCard>
 
       <SectionCard
@@ -333,11 +450,22 @@ export default function BackupDanLaporanPage() {
         <button
           type="button"
           onClick={handleUnduhBackupXlsx}
-          disabled={unduhBackupLoading || unduhLaporanLoading || unduhPdfLoading}
+          disabled={
+            unduhBackupLoading ||
+            unduhLaporanLoading ||
+            unduhPdfLoading ||
+            unduhPngLoading
+          }
           className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--rust)] text-white text-sm font-semibold hover:bg-[var(--rust-dark)] disabled:opacity-50"
         >
           {unduhBackupLoading ? "Menyiapkan..." : "Unduh Backup Lengkap (XLSX)"}
         </button>
+
+        <p className="text-xs text-[var(--walnut-soft)]">
+          {logTerakhir.backupLengkap
+            ? `Backup terakhir: ${formatWaktuLogWita(logTerakhir.backupLengkap)}`
+            : "Backup terakhir: Belum pernah"}
+        </p>
 
         {ringkasanBackup && (
           <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] px-3.5 py-2.5 text-xs text-[var(--walnut-soft)]">

@@ -88,3 +88,17 @@ export type Absensi = {
 
 export type MenuModalMap = Record<number, number>;
 export type OrderModalMap = Record<number, Record<string, number>>;
+
+export type JenisBackupLog =
+  | "backup_lengkap"
+  | "laporan_xlsx"
+  | "laporan_pdf"
+  | "laporan_png";
+
+export type BackupLog = {
+  id: number;
+  waktu: string;
+  jenis: JenisBackupLog;
+  keterangan: string | null;
+  dibuat_oleh: string | null;
+};
