@@ -157,7 +157,7 @@ export default function AdminPosPage() {
   function renderCart() {
     return (
       <>
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="hp-pos-cart-items flex-1 min-h-0 overflow-y-auto">
           {cartLines.length === 0 ? (
             <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-center text-[var(--walnut-soft)] py-8">
               <svg
@@ -297,8 +297,8 @@ export default function AdminPosPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 pb-24 lg:pb-6">
-      <div className="mb-4 md:mb-6">
+    <div className="hp-pos-page p-4 md:p-6 pb-24 lg:pb-6">
+      <div className="hp-pos-title mb-4 md:mb-6">
         <h1 className="font-display text-2xl md:text-3xl font-bold text-[var(--forest-dark)] tracking-tight">
           Pesanan Baru
         </h1>
@@ -327,8 +327,8 @@ export default function AdminPosPage() {
         </div>
       )}
 
-      <div className="sticky top-0 z-20 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
-        <div className="relative">
+      <div className="hp-pos-toolbar sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
+        <div className="hp-pos-search relative">
           <svg
             width="18"
             height="18"
@@ -354,7 +354,7 @@ export default function AdminPosPage() {
           />
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="hp-pos-cats flex gap-2 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map((c) => {
             const count = c === "Semua" ? menu.length : menu.filter((m) => m.kategori === c).length;
             return (
@@ -376,8 +376,8 @@ export default function AdminPosPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start mt-4">
-        <div>
+      <div className="hp-pos-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start mt-4">
+        <div className="hp-pos-menu-col">
           {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -514,32 +514,34 @@ export default function AdminPosPage() {
           )}
         </div>
 
-        <div className="hidden lg:flex flex-col sticky top-[112px] h-[calc(100vh-136px)] rounded-xl border border-[var(--line)] bg-[var(--white)]">
-          <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between">
-            <h3 className="font-display text-base font-semibold text-[var(--forest-dark)] flex items-center gap-2">
-              <span>Pesanan Saat Ini</span>
-              {itemCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] font-mono text-xs font-bold">
-                  {itemCount}
-                </span>
+        <div className="hp-pos-cart-col hidden lg:flex flex-col sticky top-[calc(var(--admin-topbar-h)+112px)] hp-pos-cart-desktop-h rounded-xl border border-[var(--line)] bg-[var(--white)]">
+          <div className="hp-pos-cart-scroll flex-1 min-h-0 flex flex-col">
+            <div className="hp-pos-cart-header px-5 py-4 border-b border-[var(--line)] flex items-center justify-between flex-shrink-0">
+              <h3 className="font-display text-base font-semibold text-[var(--forest-dark)] flex items-center gap-2">
+                <span>Pesanan Saat Ini</span>
+                {itemCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--forest-tint)] text-[var(--forest-dark)] font-mono text-xs font-bold">
+                    {itemCount}
+                  </span>
+                )}
+              </h3>
+              {cartLines.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCart([])}
+                  className="text-sm font-semibold text-[var(--red)] min-h-[36px] px-2"
+                >
+                  Kosongkan
+                </button>
               )}
-            </h3>
-            {cartLines.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setCart([])}
-                className="text-sm font-semibold text-[var(--red)] min-h-[36px] px-2"
-              >
-                Kosongkan
-              </button>
-            )}
+            </div>
+
+            <div className="hp-pos-cart-body flex-1 min-h-0 flex flex-col px-5 py-3 gap-3">
+              {renderCart()}
+            </div>
           </div>
 
-          <div className="flex-1 min-h-0 flex flex-col px-5 py-3 gap-3">
-            {renderCart()}
-          </div>
-
-          <div className="px-5 py-4 border-t border-[var(--line)]">
+          <div className="hp-pos-cart-footer px-5 py-4 border-t border-[var(--line)]">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-semibold text-[var(--walnut-soft)]">Total</span>
               <span className="font-mono text-xl font-bold text-[var(--forest-dark)]">
@@ -566,7 +568,7 @@ export default function AdminPosPage() {
         <button
           type="button"
           onClick={() => setShowCart(true)}
-          className="fixed inset-x-3 bottom-[76px] md:bottom-4 z-40 lg:hidden flex items-center justify-between gap-3 rounded-2xl bg-[var(--forest)] text-white px-4 py-3.5 shadow-lg"
+          className="hp-pos-hide-landscape fixed inset-x-3 bottom-[76px] md:bottom-4 z-40 lg:hidden flex items-center justify-between gap-3 rounded-2xl bg-[var(--forest)] text-white px-4 py-3.5 shadow-lg"
         >
           <span className="relative inline-flex items-center">
             <svg
@@ -598,10 +600,10 @@ export default function AdminPosPage() {
       <dialog
         ref={dialogRef}
         onClose={() => setShowCart(false)}
-        className="p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none lg:hidden"
+        className="hp-modal-penuh hp-pos-hide-landscape p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none lg:hidden"
       >
-        <div className="flex flex-col h-full">
-          <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-[var(--line)]">
+        <div className="hp-modal-inner flex flex-col h-full">
+          <div className="hp-modal-header flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-[var(--line)]">
             <h3 className="font-display text-base font-semibold text-[var(--forest-dark)] flex items-center gap-2">
               <span>Pesanan Saat Ini</span>
               {itemCount > 0 && (
@@ -630,11 +632,11 @@ export default function AdminPosPage() {
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 flex flex-col px-4 py-3 gap-3">
+          <div className="hp-modal-body flex-1 min-h-0 flex flex-col px-4 py-3 gap-3">
             {renderCart()}
           </div>
 
-          <div className="flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="hp-modal-footer flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="flex justify-between items-center mb-3">
               <span className="text-sm font-semibold text-[var(--walnut-soft)]">Total</span>
               <span className="font-mono text-xl font-bold text-[var(--forest-dark)]">

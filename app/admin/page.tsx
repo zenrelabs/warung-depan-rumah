@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-8 text-[var(--walnut)]">
+    <div className="hp-dashboard-page max-w-4xl mx-auto p-4 md:p-6 space-y-8 text-[var(--walnut)]">
       <h1 className="font-display text-3xl font-bold text-[var(--forest-dark)] tracking-tight">Dashboard</h1>
 
       <PengingatBackup />
@@ -121,21 +121,21 @@ export default function AdminDashboardPage() {
 
       {/* STAT BOXES */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">         <p className="text-xs text-[var(--walnut-soft)] mb-1">Pesanan Hari Ini</p>
+        <div className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">         <p className="text-xs text-[var(--walnut-soft)] mb-1">Pesanan Hari Ini</p>
           <p className="text-2xl font-bold font-mono text-[var(--forest)]">{todayCount}</p>
         </div>
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">
+        <div className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">
           <p className="text-xs text-[var(--walnut-soft)] mb-1">Sedang Diproses</p>
           <p className="text-2xl font-bold font-mono text-[var(--amber)]">{processingCount}</p>
         </div>
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">
+        <div className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4">
           <p className="text-xs text-[var(--walnut-soft)] mb-1">Dibatalkan</p>
           <p className="text-2xl font-bold font-mono text-[var(--red)]">{cancelledCount}</p>
         </div>
       </section>
 
       {/* OMSET & TREN */}
-      <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-4">
+      <section className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-4">
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Omset</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-lg bg-[var(--cream)] p-3">
@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
         </div>
         <div>
           <p className="text-xs text-[var(--walnut-soft)] mb-2">Tren Omset 7 Hari Terakhir</p>
-          <div className="flex items-end gap-2 h-32">
+          <div className="hp-dash-trend flex items-end gap-2 h-32">
             {trend7Days.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div
@@ -178,7 +178,7 @@ export default function AdminDashboardPage() {
       />
 
       {/* MENU TERLARIS */}
-      <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
+      <section className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Menu Rekomendasi / Terlaris</h2>
         {menuTerlaris.length === 0 ? (
           <p className="text-sm text-[var(--walnut-soft)]">Belum ada menu yang ditandai rekomendasi.</p>
@@ -195,7 +195,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* 5 PESANAN TERBARU */}
-      <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
+      <section className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">5 Pesanan Terbaru</h2>
         {recentOrders.length === 0 ? (
           <p className="text-sm text-[var(--walnut-soft)]">Belum ada pesanan.</p>
@@ -233,41 +233,44 @@ export default function AdminDashboardPage() {
       {/* MODAL DETAIL STRUK */}
       {selectedOrder && (
         <div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50"
+          className="hp-modal-overlay fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50"
           onClick={() => setSelectedOrder(null)}
         >
           <div
-            className="bg-[var(--white)] rounded-xl max-w-sm w-full p-5 space-y-3"
+            className="hp-modal-penuh bg-[var(--white)] rounded-xl max-w-sm w-full p-5 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
+            <div className="hp-modal-header flex items-center justify-between">
               <h3 className="text-lg font-bold font-mono text-[var(--forest)]">{selectedOrder.kode_pesanan}</h3>
               <button
+                type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="text-[var(--walnut-soft)] text-sm"
+                className="min-h-[44px] px-3 text-[var(--walnut-soft)] text-sm font-semibold"
               >
                 Tutup
               </button>
             </div>
-            <p className="text-sm">Pelanggan: {selectedOrder.customer_name}</p>
-            {selectedOrder.phone && (
-              <p className="text-sm">Telp: {selectedOrder.phone}</p>
-            )}
-            <div className="divide-y divide-[var(--line)] text-sm">
-              {selectedOrder.items.map((it, idx) => (
-                <div key={idx} className="flex justify-between py-1.5">
-                  <span>{it.qty}x {it.name}</span>
-                  <span className="font-mono">{formatRupiah(it.price * it.qty)}</span>
-                </div>
-              ))}
+            <div className="hp-modal-body space-y-3">
+              <p className="text-sm">Pelanggan: {selectedOrder.customer_name}</p>
+              {selectedOrder.phone && (
+                <p className="text-sm">Telp: {selectedOrder.phone}</p>
+              )}
+              <div className="divide-y divide-[var(--line)] text-sm">
+                {selectedOrder.items.map((it, idx) => (
+                  <div key={idx} className="flex justify-between py-1.5">
+                    <span>{it.qty}x {it.name}</span>
+                    <span className="font-mono">{formatRupiah(it.price * it.qty)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between font-bold text-[var(--forest)] pt-2 border-t border-[var(--line)]">
+                <span>Total</span>
+                <span className="font-mono">{formatRupiah(selectedOrder.total)}</span>
+              </div>
+              <p className="text-xs text-[var(--walnut-soft)]">
+                {selectedOrder.payment_method} · {selectedOrder.paid ? "Lunas" : "Belum lunas"} · {selectedOrder.status}
+              </p>
             </div>
-            <div className="flex justify-between font-bold text-[var(--forest)] pt-2 border-t border-[var(--line)]">
-              <span>Total</span>
-              <span className="font-mono">{formatRupiah(selectedOrder.total)}</span>
-            </div>
-            <p className="text-xs text-[var(--walnut-soft)]">
-              {selectedOrder.payment_method} · {selectedOrder.paid ? "Lunas" : "Belum lunas"} · {selectedOrder.status}
-            </p>
           </div>
         </div>
       )}

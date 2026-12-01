@@ -55,7 +55,7 @@ export default function DonutChart({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 md:gap-6">
-      <div className="relative w-[8.75rem] h-[8.75rem] sm:w-40 sm:h-40 shrink-0 self-center sm:self-auto">
+      <div className="hp-grafik relative w-[8.75rem] h-[8.75rem] sm:w-40 sm:h-40 shrink-0 self-center sm:self-auto">
         <svg
           viewBox={`0 0 ${size} ${size}`}
           className="w-full h-full"

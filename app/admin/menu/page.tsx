@@ -213,7 +213,7 @@ export default function AdminMenuPage() {
   }
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="hp-menu-page p-4 md:p-6">
       <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="font-display text-3xl font-bold text-[var(--forest-dark)] tracking-tight mb-1">Kelola Menu</h1>
@@ -222,7 +222,7 @@ export default function AdminMenuPage() {
         <div className="flex gap-2">
           <button
             onClick={openAdd}
-            className="hidden md:block bg-[var(--rust)] text-white font-semibold text-sm rounded-lg px-4 py-2"
+            className="hidden md:block min-h-[44px] bg-[var(--rust)] text-white font-semibold text-sm rounded-lg px-4 py-2"
           >
             + Tambah Menu
           </button>
@@ -423,7 +423,7 @@ export default function AdminMenuPage() {
         <button
           type="button"
           onClick={openAdd}
-          className="md:hidden fixed right-4 bottom-[76px] z-40 rounded-full bg-[var(--rust)] text-white font-semibold text-sm px-5 py-3 shadow-lg"
+          className="hp-fab md:hidden fixed right-4 bottom-[76px] z-40 min-h-[44px] rounded-full bg-[var(--rust)] text-white font-semibold text-sm px-5 py-3 shadow-lg"
         >
           + Tambah Menu
         </button>
@@ -432,19 +432,24 @@ export default function AdminMenuPage() {
       <dialog
         ref={dialogRef}
         onClose={() => setShowForm(false)}
-        className="p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
+        className="hp-modal-penuh p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
       >
-        <div className="flex flex-col h-full md:h-auto md:max-h-[90vh]">
-          <div className="flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-[var(--line)] md:px-6">
+        <div className="hp-modal-inner flex flex-col h-full md:h-auto md:max-h-[90vh]">
+          <div className="hp-modal-header flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-[var(--line)] md:px-6">
             <h3 className="text-lg font-semibold text-[var(--forest-dark)]">
               {form.id ? "Edit Menu" : "Tambah Menu"}
             </h3>
-            <button onClick={() => setShowForm(false)} className="text-[var(--walnut-soft)]">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              aria-label="Tutup"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--walnut-soft)]"
+            >
               ✕
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          <div className="hp-modal-body flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
             <div className="mb-4">
               <label className="block text-xs font-bold text-[var(--walnut-soft)] mb-1">Foto Menu</label>
               <div className="flex items-center gap-3">
@@ -557,7 +562,7 @@ export default function AdminMenuPage() {
             </label>
           </div>
 
-          <div className="flex-shrink-0 flex justify-end gap-2 border-t border-[var(--line)] px-4 py-3 md:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="hp-modal-footer flex-shrink-0 flex justify-end gap-2 border-t border-[var(--line)] px-4 py-3 md:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
               onClick={() => setShowForm(false)}
               className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--line)]"

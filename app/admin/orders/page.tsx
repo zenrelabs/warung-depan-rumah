@@ -185,7 +185,7 @@ export default function AdminOrdersPage() {
         </button>
       </div>
 
-      <div className="sticky top-0 z-20 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
+      <div className="sticky top-[var(--admin-topbar-h)] z-10 -mx-4 px-4 md:-mx-6 md:px-6 py-3 bg-[var(--cream)] border-b border-[var(--line)]">
         <div className="relative">
           <svg
             width={18}
@@ -535,11 +535,11 @@ export default function AdminOrdersPage() {
         onClick={(e) => {
           if (e.target === e.currentTarget) setDetailOrder(null);
         }}
-        className="p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
+        className="hp-modal-penuh p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
       >
         {detailOrder && (
-          <div className="flex flex-col h-full md:h-auto md:max-h-[90vh]">
-            <div className="px-4 py-3 border-b border-[var(--line)] flex-shrink-0 flex items-center justify-between gap-2">
+          <div className="hp-modal-inner flex flex-col h-full md:h-auto md:max-h-[90vh]">
+            <div className="hp-modal-header px-4 py-3 border-b border-[var(--line)] flex-shrink-0 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h3 className="font-mono text-base font-bold text-[var(--forest-dark)] truncate">
                   {detailOrder.kode_pesanan}
@@ -556,13 +556,13 @@ export default function AdminOrdersPage() {
               <button
                 type="button"
                 onClick={() => setDetailOrder(null)}
-                className="min-h-[40px] px-3 text-sm font-semibold text-[var(--walnut-soft)]"
+                className="min-h-[44px] px-3 text-sm font-semibold text-[var(--walnut-soft)]"
               >
                 Tutup
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className="hp-modal-body flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
               <div className="rounded-xl bg-[var(--cream)] p-3.5 space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <span className="text-[var(--walnut-soft)]">Waktu</span>
@@ -668,7 +668,7 @@ export default function AdminOrdersPage() {
               </div>
             </div>
 
-            <div className="flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-end gap-3">
+            <div className="hp-modal-footer flex-shrink-0 border-t border-[var(--line)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setDetailOrder(null)}

@@ -184,7 +184,7 @@ export default function BarChart({
   const fmtTooltip = formatValue ?? ((v: number) => String(Math.round(v)));
 
   return (
-    <div className="space-y-2">
+    <div className="hp-grafik space-y-2">
       {series.length > 1 && (
         <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--walnut-soft)]">
           {series.map((s) => (

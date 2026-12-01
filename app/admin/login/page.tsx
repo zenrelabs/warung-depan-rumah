@@ -36,12 +36,12 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--cream)] px-4">
-      <div className="w-full max-w-sm bg-[var(--white)] rounded-2xl shadow-lg p-8">
+    <div className="admin-min-h-screen hp-login-page flex items-center justify-center bg-[var(--cream)] px-4">
+      <div className="hp-login-card w-full max-w-sm bg-[var(--white)] rounded-2xl shadow-lg p-8">
         <h1 className="font-display text-2xl font-semibold text-[var(--forest-dark)] mb-1">
           Masuk sebagai Admin
         </h1>
-        <p className="text-sm text-[var(--walnut-soft)] mb-6">
+        <p className="hp-login-sub text-sm text-[var(--walnut-soft)] mb-6">
           Warung Depan Rumah — E-Kasir
         </p>
 
@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="hp-login-form space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[var(--walnut-soft)] mb-1">
               Email
@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--forest)]"
+              className="w-full rounded-lg border border-[var(--line)] px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[var(--forest)]"
             />
           </div>
           <div>
@@ -74,13 +74,13 @@ export default function AdminLoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-[var(--line)] px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--forest)]"
+                className="w-full rounded-lg border border-[var(--line)] px-3 py-2 pr-11 text-base focus:outline-none focus:ring-2 focus:ring-[var(--forest)]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--walnut-soft)] hover:text-[var(--walnut)]"
               >
                 {showPassword ? (
                   <svg
@@ -119,7 +119,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[var(--forest)] text-white font-semibold rounded-lg py-2.5 text-sm disabled:opacity-50"
+            className="w-full min-h-[44px] bg-[var(--forest)] text-white font-semibold rounded-lg py-2.5 text-sm disabled:opacity-50"
           >
             {loading ? "Memproses..." : "Masuk"}
           </button>

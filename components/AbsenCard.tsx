@@ -103,7 +103,7 @@ export default function AbsenCard() {
   const terlambatHariIni = hariIni ? isTerlambat(hariIni.jam_masuk, jamMulai, toleransi) : false;
 
   return (
-    <section className="rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
+    <section className="hp-absen-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-3">
       <div>
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Absensi</h2>
         <p className="text-xs text-[var(--walnut-soft)]">{tanggalHariIniLabel}</p>
@@ -116,7 +116,7 @@ export default function AbsenCard() {
             type="button"
             onClick={handleAbsenMasuk}
             disabled={submitting}
-            className="rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="min-h-[44px] rounded-lg bg-[var(--forest)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {submitting ? "Memproses..." : "Absen Masuk"}
           </button>
@@ -143,7 +143,7 @@ export default function AbsenCard() {
             type="button"
             onClick={handleAbsenPulang}
             disabled={submitting}
-            className="rounded-lg bg-[var(--rust)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="min-h-[44px] rounded-lg bg-[var(--rust)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {submitting ? "Memproses..." : "Absen Pulang"}
           </button>
