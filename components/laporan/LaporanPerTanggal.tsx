@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { hariIniWita, warnaMetodeBayar } from "@/lib/laporan";
 import { buatRingkasanHarian, geserHariKey } from "@/lib/ringkasan";
 import SectionCard from "@/components/laporan/SectionCard";
@@ -15,6 +15,8 @@ type LaporanPerTanggalProps = {
   expenses: Expense[];
   menuModalMap: MenuModalMap;
   orderModalMap: OrderModalMap;
+  hariKey: string;
+  onChangeHari: (hariKey: string) => void;
 };
 
 const BATAS_BAWAH = "2026-09-01";
@@ -59,14 +61,19 @@ export default function LaporanPerTanggal({
   expenses,
   menuModalMap,
   orderModalMap,
+  hariKey,
+  onChangeHari,
 }: LaporanPerTanggalProps) {
   const hariIniKey = useMemo(() => hariIniWita(), []);
   const batasAtas = hariIniKey >= BATAS_BAWAH ? hariIniKey : BATAS_BAWAH;
   const kemarinKey = useMemo(() => geserHariKey(hariIniKey, -1), [hariIniKey]);
 
-  const [tanggalDipilih, setTanggalDipilih] = useState<string>(() =>
-    kemarinKey >= BATAS_BAWAH && kemarinKey <= batasAtas ? kemarinKey : batasAtas
-  );
+  const tanggalDipilih = useMemo(() => {
+    if (!validasiHariKey(hariKey)) return batasAtas;
+    if (hariKey < BATAS_BAWAH) return BATAS_BAWAH;
+    if (hariKey > batasAtas) return batasAtas;
+    return hariKey;
+  }, [hariKey, batasAtas]);
 
   const ringkasan = useMemo(
     () =>
@@ -114,14 +121,14 @@ export default function LaporanPerTanggal({
   function handleChangeTanggal(val: string) {
     if (!val || !validasiHariKey(val)) return;
     if (val < BATAS_BAWAH) {
-      setTanggalDipilih(BATAS_BAWAH);
+      onChangeHari(BATAS_BAWAH);
       return;
     }
     if (val > batasAtas) {
-      setTanggalDipilih(batasAtas);
+      onChangeHari(batasAtas);
       return;
     }
-    setTanggalDipilih(val);
+    onChangeHari(val);
   }
 
   const diBatasBawah = tanggalDipilih <= BATAS_BAWAH;
@@ -144,6 +151,7 @@ export default function LaporanPerTanggal({
     <SectionCard
       title="Omset per Tanggal"
       subtitle="Lihat tanggal yang belum sempat dibuka"
+      badge="Tanggal terpilih"
     >
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">

@@ -516,3 +516,104 @@ export function buatRingkasanHarian(input: {
     },
   };
 }
+
+export function hitungCakupanHPP(
+  orders: Order[],
+  orderModalMap: OrderModalMap,
+  menuModalMap: MenuModalMap
+): number {
+  const paidOrders = orders.filter((o) => o.paid && o.status !== "Dibatalkan");
+  let totalPenjualan = 0;
+  let penjualanBermodal = 0;
+
+  for (const o of paidOrders) {
+    for (const it of o.items) {
+      const nilai = it.price * it.qty;
+      totalPenjualan += nilai;
+      const orderModal = orderModalMap[o.id]?.[String(it.id)];
+      const itemModal = it.modal;
+      const menuModal = menuModalMap[it.id];
+      const modalTerpakai =
+        orderModal !== null && orderModal !== undefined
+          ? orderModal
+          : itemModal !== null && itemModal !== undefined
+            ? itemModal
+            : menuModal !== null && menuModal !== undefined
+              ? menuModal
+              : null;
+      if (typeof modalTerpakai === "number" && Number.isFinite(modalTerpakai)) {
+        penjualanBermodal += nilai;
+      }
+    }
+  }
+
+  return totalPenjualan > 0 ? (penjualanBermodal / totalPenjualan) * 100 : 0;
+}
+
+export type OmsetHariMingguItem = {
+  hari: string;
+  label: string;
+  totalOmset: number;
+  jumlahKemunculan: number;
+  rataOmset: number;
+  jumlahTransaksi: number;
+};
+
+const HARI_MINGGU_URUT: { hari: string; label: string }[] = [
+  { hari: "Senin", label: "Sen" },
+  { hari: "Selasa", label: "Sel" },
+  { hari: "Rabu", label: "Rab" },
+  { hari: "Kamis", label: "Kam" },
+  { hari: "Jumat", label: "Jum" },
+  { hari: "Sabtu", label: "Sab" },
+  { hari: "Minggu", label: "Min" },
+];
+
+export function omsetPerHariDalamMinggu(
+  orders: Order[],
+  bulanKey: string,
+  sampaiHariKey: string
+): OmsetHariMingguItem[] {
+  const totalHari = jumlahHariDalamBulan(bulanKey);
+  const sampaiBulan = sampaiHariKey.slice(0, 7);
+
+  let maksTanggal = 0;
+  if (bulanKey < sampaiBulan) {
+    maksTanggal = totalHari;
+  } else if (bulanKey === sampaiBulan) {
+    const tglSampai = Number(sampaiHariKey.slice(8, 10));
+    maksTanggal = Number.isFinite(tglSampai)
+      ? Math.max(0, Math.min(totalHari, tglSampai))
+      : 0;
+  }
+
+  const jumlahKemunculan = Array<number>(7).fill(0);
+  const totalOmset = Array<number>(7).fill(0);
+  const jumlahTransaksi = Array<number>(7).fill(0);
+
+  const [tahun, bulan] = bulanKey.split("-").map(Number);
+  for (let tgl = 1; tgl <= maksTanggal; tgl++) {
+    const utcDay = new Date(Date.UTC(tahun, bulan - 1, tgl)).getUTCDay();
+    const idx = (utcDay + 6) % 7;
+    jumlahKemunculan[idx] += 1;
+  }
+
+  const paidOrders = orders.filter((o) => o.paid && o.status !== "Dibatalkan");
+  for (const o of paidOrders) {
+    const w = toWita(o.created_at);
+    if (w.bulanKey !== bulanKey || w.tanggal > maksTanggal) continue;
+    const utcDay = new Date(Date.UTC(w.tahun, w.bulan - 1, w.tanggal)).getUTCDay();
+    const idx = (utcDay + 6) % 7;
+    totalOmset[idx] += o.total;
+    jumlahTransaksi[idx] += 1;
+  }
+
+  return HARI_MINGGU_URUT.map((meta, idx) => ({
+    hari: meta.hari,
+    label: meta.label,
+    totalOmset: totalOmset[idx],
+    jumlahKemunculan: jumlahKemunculan[idx],
+    rataOmset: jumlahKemunculan[idx] > 0 ? totalOmset[idx] / jumlahKemunculan[idx] : 0,
+    jumlahTransaksi: jumlahTransaksi[idx],
+  }));
+}

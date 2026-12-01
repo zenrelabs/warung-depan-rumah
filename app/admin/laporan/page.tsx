@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   getMyProfile,
@@ -35,17 +35,25 @@ import {
 import RingkasanPembayaran from "@/components/RingkasanPembayaran";
 import SectionCard from "@/components/laporan/SectionCard";
 import KpiCard from "@/components/laporan/KpiCard";
+import FitText from "@/components/laporan/FitText";
 import BarChart from "@/components/laporan/BarChart";
 import DonutChart from "@/components/laporan/DonutChart";
 import HBarList from "@/components/laporan/HBarList";
 import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
+import {
+  buatRingkasanBulanan,
+  hitungCakupanHPP,
+  omsetPerHariDalamMinggu,
+} from "@/lib/ringkasan";
 import type { AdminProfile, Order, Expense, MenuItem, MenuModalMap, OrderModalMap } from "@/lib/types";
 
 const LAPORAN_BULANAN_MULAI = "2026-09";
 const HARI_SINGKAT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 function formatRupiah(n: number) {
-  return "Rp " + Math.round(n).toLocaleString("id-ID");
+  const bulat = Math.round(Number.isFinite(n) ? n : 0);
+  const abs = Math.abs(bulat).toLocaleString("id-ID");
+  return bulat < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
 }
 
 function formatPercent(n: number) {
@@ -67,6 +75,8 @@ export default function LaporanPage() {
   const [menuModalMap, setMenuModalMap] = useState<MenuModalMap>({});
   const [orderModalMap, setOrderModalMap] = useState<OrderModalMap>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [lastUpdatedWita, setLastUpdatedWita] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [expKategori, setExpKategori] = useState("");
@@ -79,28 +89,39 @@ export default function LaporanPage() {
   const yesterdayWita = useMemo(() => geserHariWita(todayWita, -1), [todayWita]);
   const currentMonthKey = useMemo(() => bulanKeyDariDate(new Date()), []);
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey);
+  const [selectedHari, setSelectedHari] = useState<string>(() =>
+    todayWita >= "2026-09-01" ? todayWita : "2026-09-01"
+  );
+  const laporanTanggalRef = useRef<HTMLDivElement | null>(null);
 
   const isSuper = profile?.role === "super";
 
   async function loadAll() {
-    const prof = await getMyProfile();
-    setProfile(prof);
+    try {
+      const prof = await getMyProfile();
+      setProfile(prof);
 
-    const allOrders = await getOrders();
-    setOrders(allOrders);
+      const allOrders = await getOrders();
+      setOrders(allOrders);
 
-    const menuList = await getMenu();
-    setMenu(menuList);
+      const menuList = await getMenu();
+      setMenu(menuList);
 
-    if (prof?.role === "super") {
-      const [expList, mModalMap, oModalMap] = await Promise.all([
-        getExpenses(),
-        getMenuModalMap(),
-        getOrderModalMap(),
-      ]);
-      setExpenses(expList);
-      setMenuModalMap(mModalMap);
-      setOrderModalMap(oModalMap);
+      if (prof?.role === "super") {
+        const [expList, mModalMap, oModalMap] = await Promise.all([
+          getExpenses(),
+          getMenuModalMap(),
+          getOrderModalMap(),
+        ]);
+        setExpenses(expList);
+        setMenuModalMap(mModalMap);
+        setOrderModalMap(oModalMap);
+      }
+      setLoadError(false);
+      setLastUpdatedWita(formatJamMenitWita(new Date().toISOString()));
+    } catch (err) {
+      console.error(err);
+      setLoadError(true);
     }
   }
 
@@ -112,6 +133,12 @@ export default function LaporanPage() {
     }
     init();
   }, []);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await loadAll();
+    setRefreshing(false);
+  }
 
   const missingModalIds = useMemo(
     () => new Set(menu.filter((m) => menuModalMap[m.id] === undefined).map((m) => m.id)),
@@ -369,6 +396,94 @@ export default function LaporanPage() {
     [orders, selectedMonth]
   );
 
+  const ringkasanBulanIni = useMemo(
+    () =>
+      buatRingkasanBulanan({
+        orders,
+        expenses,
+        menuModalMap,
+        orderModalMap,
+        bulanKey: currentMonthKey,
+        bulanMulai: LAPORAN_BULANAN_MULAI,
+        menu,
+      }),
+    [orders, expenses, menuModalMap, orderModalMap, currentMonthKey, menu]
+  );
+
+  const ringkasanSelectedMonth = useMemo(
+    () =>
+      buatRingkasanBulanan({
+        orders,
+        expenses,
+        menuModalMap,
+        orderModalMap,
+        bulanKey: selectedMonth,
+        bulanMulai: LAPORAN_BULANAN_MULAI,
+        menu,
+      }),
+    [orders, expenses, menuModalMap, orderModalMap, selectedMonth, menu]
+  );
+
+  const hppPrevMonth = useMemo(
+    () =>
+      hasPrevMonthData
+        ? hitungHPP(
+            paidOrders.filter((o) => toWita(o.created_at).bulanKey === prevMonthKey)
+          )
+        : 0,
+    [hasPrevMonthData, paidOrders, prevMonthKey, orderModalMap, menuModalMap]
+  );
+  const labaKotorPrevMonth = omsetPrevMonth - hppPrevMonth;
+  const deltaLabaKotor =
+    ringkasanSelectedMonth.bulanLalu && hasPrevMonthData
+      ? labaKotorSelectedMonth - labaKotorPrevMonth
+      : null;
+  const deltaLabaBersih = ringkasanSelectedMonth.bulanLalu
+    ? labaBersihSelectedMonth - ringkasanSelectedMonth.bulanLalu.labaBersih
+    : null;
+  const deltaTransaksiPersen =
+    ringkasanSelectedMonth.bulanLalu &&
+    ringkasanSelectedMonth.bulanLalu.jumlahTransaksi > 0
+      ? Math.round(
+          ((ordersSelectedMonth.length -
+            ringkasanSelectedMonth.bulanLalu.jumlahTransaksi) /
+            ringkasanSelectedMonth.bulanLalu.jumlahTransaksi) *
+            100
+        )
+      : null;
+
+  const rataItemPerPesananSelectedMonth = useMemo(() => {
+    if (ordersSelectedMonth.length === 0) return 0;
+    const totalQty = ordersSelectedMonth.reduce(
+      (sum, o) => sum + o.items.reduce((s, it) => s + it.qty, 0),
+      0
+    );
+    return totalQty / ordersSelectedMonth.length;
+  }, [ordersSelectedMonth]);
+
+  const perkiraanOmsetAkhirBulan = useMemo(() => {
+    if (selectedMonth !== currentMonthKey || jumlahHariBerjalan < 5) return null;
+    const totalHariBulan = jumlahHariDalamBulan(selectedMonth);
+    return (omsetSelectedMonth / jumlahHariBerjalan) * totalHariBulan;
+  }, [selectedMonth, currentMonthKey, jumlahHariBerjalan, omsetSelectedMonth]);
+
+  const polaHariMinggu = useMemo(
+    () => omsetPerHariDalamMinggu(orders, selectedMonth, todayWita),
+    [orders, selectedMonth, todayWita]
+  );
+
+  const bestWeekdayIdx = useMemo(() => {
+    let bestIdx = -1;
+    let bestVal = 0;
+    polaHariMinggu.forEach((item, idx) => {
+      if (item.rataOmset > bestVal) {
+        bestVal = item.rataOmset;
+        bestIdx = idx;
+      }
+    });
+    return bestIdx >= 0 ? bestIdx : undefined;
+  }, [polaHariMinggu]);
+
   async function handleAddExpense() {
     const nominalNum = Number(expNominal);
     if (!expKategori.trim() || !nominalNum || nominalNum <= 0) {
@@ -397,21 +512,23 @@ export default function LaporanPage() {
   function renderRingkasanLaba(params: {
     title: string;
     subtitle?: string;
+    badge: string;
     omset: number;
     hpp: number;
     labaKotor: number;
     marginKotor: number;
     biaya: number;
+    pengeluaranKategori: { label: string; jumlah: number; total: number; persen: number }[];
     labaBersih: number;
     marginBersih: number;
   }) {
     const grossBarWidth = Math.max(0, Math.min(100, params.marginKotor));
     const netBarWidth = Math.max(0, Math.min(100, Math.abs(params.marginBersih)));
     return (
-      <SectionCard title={params.title} subtitle={params.subtitle}>
+      <SectionCard title={params.title} subtitle={params.subtitle} badge={params.badge}>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between items-baseline gap-3">
-            <span className="min-w-0 break-words">Omset</span>
+            <span className="min-w-0 break-words">Penjualan (Omset)</span>
             <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
               {formatRupiah(params.omset)}
             </span>
@@ -429,18 +546,45 @@ export default function LaporanPage() {
                 ({formatPercent(params.marginKotor)})
               </span>
             </span>
-            <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+            <span
+              className={`font-mono tabular-nums text-right shrink-0 whitespace-nowrap ${
+                params.labaKotor < 0 ? "text-[var(--red)]" : ""
+              }`}
+            >
               {formatRupiah(params.labaKotor)}
             </span>
           </div>
-          <div className="flex justify-between items-baseline gap-3 pt-2">
-            <span className="min-w-0 break-words">Biaya Operasional (termasuk gaji)</span>
+
+          <div className="pt-2 space-y-1.5">
+            <div className="font-medium text-[var(--walnut)]">Biaya Operasional</div>
+            {params.pengeluaranKategori.length === 0 ? (
+              <div className="pl-4 text-xs text-[var(--walnut-soft)]">
+                Tidak ada pengeluaran tercatat
+              </div>
+            ) : (
+              params.pengeluaranKategori.map((kat) => (
+                <div
+                  key={kat.label}
+                  className="pl-4 flex justify-between items-baseline gap-3 text-xs sm:text-sm text-[var(--walnut-soft)]"
+                >
+                  <span className="min-w-0 break-words">{kat.label}</span>
+                  <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
+                    {formatRupiah(kat.total)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="flex justify-between items-baseline gap-3 pt-1 font-medium">
+            <span className="min-w-0 break-words">Total Biaya Operasional</span>
             <span className="font-mono tabular-nums text-right shrink-0 whitespace-nowrap">
               -{formatRupiah(params.biaya)}
             </span>
           </div>
+
           <div
-            className={`flex justify-between items-baseline gap-3 font-bold pt-2 border-t border-[var(--line)] ${
+            className={`flex justify-between items-baseline gap-3 font-bold pt-2.5 border-t-4 border-double border-[var(--line)] ${
               params.labaBersih < 0 ? "text-[var(--red)]" : "text-[var(--forest)]"
             }`}
           >
@@ -496,6 +640,101 @@ export default function LaporanPage() {
     );
   }
 
+  function renderKualitasData(params: {
+    badge: string;
+    ordersList: Order[];
+    omset: number;
+    hpp: number;
+    biaya: number;
+    pengeluaranKategori: { label: string; total: number }[];
+    produkBelumDiisiCount: number;
+  }) {
+    const cakupan = hitungCakupanHPP(
+      params.ordersList,
+      orderModalMap,
+      menuModalMap
+    );
+    const restockTotal =
+      params.pengeluaranKategori.find((k) => k.label === "Bahan Baku/Restock")
+        ?.total ?? 0;
+
+    const pesan: string[] = [];
+    if (params.omset > 0 && cakupan < 100) {
+      const pct = Math.min(99, Math.round(cakupan));
+      pesan.push(
+        `HPP baru mencakup ${pct}% penjualan; sisanya dihitung Rp0, jadi laba kotor bisa lebih tinggi dari sebenarnya.`
+      );
+    }
+    if (params.ordersList.length > 0 && params.biaya === 0) {
+      pesan.push(
+        "Belum ada pengeluaran tercatat; laba bersih belum memperhitungkan biaya operasional."
+      );
+    }
+    if (restockTotal > 0 && params.hpp > 0) {
+      pesan.push(
+        "Pengeluaran Bahan Baku/Restock dan HPP dapat menghitung bahan yang sama dua kali. Pilih satu cara pencatatan agar laba tidak terlalu kecil."
+      );
+    }
+
+    return (
+      <SectionCard title="Kualitas Data" badge={params.badge}>
+        {pesan.length === 0 ? (
+          <p className="text-xs sm:text-sm text-[var(--walnut-soft)]">
+            {params.produkBelumDiisiCount > 0
+              ? "Lihat catatan harga modal produk di bawah."
+              : "Kualitas data baik"}
+          </p>
+        ) : (
+          <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--walnut)] list-disc pl-5">
+            {pesan.map((teks, idx) => (
+              <li key={idx}>{teks}</li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+    );
+  }
+
+  function renderKpiSelisihRupiah(params: {
+    label: string;
+    value: string;
+    subtext: string;
+    selisih: number | null;
+    valueTone: "forest" | "red";
+  }) {
+    const toneClass =
+      params.valueTone === "red"
+        ? "text-[var(--red)]"
+        : "text-[var(--forest)]";
+    return (
+      <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] shadow-sm p-4 flex flex-col gap-1.5 min-w-0">
+        <p className="text-[11px] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
+          {params.label}
+        </p>
+        <FitText
+          className={`font-mono tabular-nums text-xl md:text-2xl font-bold ${toneClass}`}
+          title={params.value}
+        >
+          {params.value}
+        </FitText>
+        <div className="flex items-center flex-wrap gap-1.5 mt-auto pt-0.5">
+          {params.selisih !== null && (
+            <span
+              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                params.selisih >= 0
+                  ? "bg-[var(--green-tint)] text-[var(--green-ok)]"
+                  : "bg-[var(--red-tint)] text-[var(--red)]"
+              }`}
+            >
+              {params.selisih >= 0 ? "▲" : "▼"} {formatRupiah(Math.abs(params.selisih))}
+            </span>
+          )}
+          <span className="text-xs text-[var(--walnut-soft)]">{params.subtext}</span>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-5">
@@ -511,6 +750,24 @@ export default function LaporanPage() {
         </div>
         <div className="h-56 rounded-2xl bg-[var(--cream-alt)] animate-pulse" />
         <div className="h-48 rounded-2xl bg-[var(--cream-alt)] animate-pulse" />
+      </div>
+    );
+  }
+
+  if (loadError && !profile) {
+    return (
+      <div className="max-w-md mx-auto p-6 text-center space-y-4 text-[var(--walnut)]">
+        <div className="rounded-2xl border border-[var(--red)] bg-[var(--red-tint)] p-5 space-y-3">
+          <p className="text-sm font-semibold">Data laporan gagal dimuat.</p>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--red)] text-white text-sm font-semibold disabled:opacity-50"
+          >
+            {refreshing ? "Memuat..." : "Coba lagi"}
+          </button>
+        </div>
       </div>
     );
   }
@@ -536,16 +793,49 @@ export default function LaporanPage() {
     );
   }
 
+  const selected7Idx = last7DayKeys.indexOf(selectedHari);
+
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-5 text-[var(--walnut)]">
-      <div>
-        <h1 className="font-display text-2xl md:text-3xl font-bold text-[var(--forest-dark)] tracking-tight">
-          Laporan
-        </h1>
-        <p className="text-sm text-[var(--walnut-soft)] mt-0.5">
-          Ringkasan penjualan dan keuangan warung
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-[var(--forest-dark)] tracking-tight">
+            Laporan
+          </h1>
+          <p className="text-sm text-[var(--walnut-soft)] mt-0.5">
+            Ringkasan penjualan dan keuangan warung
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {lastUpdatedWita && (
+            <span className="text-xs text-[var(--walnut-soft)]">
+              {`Diperbarui ${lastUpdatedWita} WITA`}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--white)] text-sm font-semibold text-[var(--forest)] hover:bg-[var(--cream)] disabled:opacity-50"
+          >
+            {refreshing ? "Memuat..." : "Segarkan"}
+          </button>
+        </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-2xl border border-[var(--red)] bg-[var(--red-tint)] p-4 text-sm text-[var(--walnut)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <span>Data laporan gagal dimuat.</span>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[var(--red)] text-white text-xs sm:text-sm font-semibold disabled:opacity-50 shrink-0"
+          >
+            {refreshing ? "Memuat..." : "Coba lagi"}
+          </button>
+        </div>
+      )}
 
       <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-[var(--cream-alt)] p-1">
         <button
@@ -574,52 +864,31 @@ export default function LaporanPage() {
 
       {activeTab === "harian" && (
         <div className="space-y-5">
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <KpiCard
-              label="Omset Hari Ini"
-              value={formatRupiah(omsetHariIni)}
-              deltaPercent={omsetHariIniDelta}
-              subtext={omsetHariIniDelta !== null ? "vs kemarin" : `${ordersHariIniPaid.length} transaksi`}
-              valueTone="forest"
+          <div ref={laporanTanggalRef}>
+            <LaporanPerTanggal
+              orders={orders}
+              expenses={expenses}
+              menuModalMap={menuModalMap}
+              orderModalMap={orderModalMap}
+              hariKey={selectedHari}
+              onChangeHari={setSelectedHari}
             />
-            <KpiCard
-              label="Transaksi Hari Ini"
-              value={String(ordersHariIniPaid.length)}
-              subtext="Pesanan lunas"
-              valueTone="forest"
-            />
-            <KpiCard
-              label="Rata-rata per Pesanan"
-              value={formatRupiah(rataRataPerPesanan(omsetHariIni, ordersHariIniPaid.length))}
-              subtext="Hari ini"
-            />
-            <KpiCard
-              label="Omset 7 Hari Terakhir"
-              value={formatRupiah(totalOmset7Hari)}
-              subtext="7 hari terakhir"
-              valueTone="rust"
-            />
-          </section>
+          </div>
 
           <section className="grid grid-cols-2 gap-3">
             <KpiCard
               label="Total Omset (Semua Waktu)"
               value={formatRupiah(totalOmset)}
+              subtext="Semua waktu"
               valueTone="forest"
             />
             <KpiCard
               label="Jumlah Transaksi (Semua Waktu)"
               value={String(jumlahTransaksi)}
+              subtext="Semua waktu"
               valueTone="forest"
             />
           </section>
-
-          <LaporanPerTanggal
-            orders={orders}
-            expenses={expenses}
-            menuModalMap={menuModalMap}
-            orderModalMap={orderModalMap}
-          />
 
           <RingkasanPembayaran
             periods={[
@@ -632,20 +901,43 @@ export default function LaporanPage() {
           <SectionCard
             title="Omset 7 Hari Terakhir"
             subtitle={`Total ${formatRupiah(totalOmset7Hari)}`}
+            badge="7 hari"
           >
             <BarChart
               ariaLabel="Diagram batang omset 7 hari terakhir"
               series={[{ name: "Omset", color: "var(--forest)" }]}
-              highlightIndex={6}
+              highlightIndex={selected7Idx >= 0 ? selected7Idx : undefined}
               highlightColor="var(--rust)"
               formatValue={formatRupiah}
+              onBarClick={(idx) => {
+                const dk = last7DayKeys[idx];
+                if (!dk) return;
+                setSelectedHari(dk);
+                laporanTanggalRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                });
+              }}
               items={last7DayKeys.map((dk, idx) => ({
                 label: hariSingkatWita(dk),
                 values: [dayRevenue[idx]],
                 tooltip: `${dk}: ${formatRupiah(dayRevenue[idx])}`,
               }))}
             />
+            <p className="text-xs text-[var(--walnut-soft)]">
+              Ketuk batang untuk melihat rincian hari itu
+            </p>
           </SectionCard>
+
+          {renderKualitasData({
+            badge: "Bulan ini",
+            ordersList: paidOrdersThisMonth,
+            omset: omsetBulanIni,
+            hpp: hppBulanIni,
+            biaya: totalExpensesBulanIni,
+            pengeluaranKategori: ringkasanBulanIni.pengeluaranKategori,
+            produkBelumDiisiCount: produkBelumDiisiBulanIni.length,
+          })}
 
           {produkBelumDiisiBulanIni.length > 0 && (
             <div className="rounded-2xl border border-[var(--amber)] bg-[var(--amber-tint)] p-4 text-sm text-[var(--walnut)]">
@@ -658,23 +950,33 @@ export default function LaporanPage() {
           {renderRingkasanLaba({
             title: "Ringkasan Laba, Bulan Ini",
             subtitle: bulanLabel(currentMonthKey),
+            badge: "Bulan ini",
             omset: omsetBulanIni,
             hpp: hppBulanIni,
             labaKotor: labaKotorBulanIni,
             marginKotor: marginKotorBulanIni,
             biaya: totalExpensesBulanIni,
+            pengeluaranKategori: ringkasanBulanIni.pengeluaranKategori,
             labaBersih: labaBersihBulanIni,
             marginBersih: marginBersihBulanIni,
           })}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <SectionCard title="Menu Terlaris (Top 5)" subtitle="Sepanjang waktu">
+            <SectionCard
+              title="Menu Terlaris (Top 5)"
+              subtitle="Sepanjang waktu"
+              badge="Semua waktu"
+            >
               <HBarList
                 items={menuTerlaris.map(([label, value]) => ({ label, value }))}
               />
             </SectionCard>
 
-            <SectionCard title="Jam Tersibuk, Bulan Ini" subtitle="Berdasarkan jam WITA">
+            <SectionCard
+              title="Jam Tersibuk, Bulan Ini"
+              subtitle="Berdasarkan jam WITA"
+              badge="Bulan ini"
+            >
               <BarChart
                 ariaLabel="Diagram batang jumlah transaksi per jam bulan ini"
                 series={[{ name: "Transaksi", color: "var(--forest)" }]}
@@ -692,6 +994,7 @@ export default function LaporanPage() {
           <SectionCard
             title="Pengeluaran Bulan Ini"
             subtitle={`${expensesThisMonth.length} item${refreshing ? " · memuat ulang..." : ""}`}
+            badge="Bulan ini"
             action={
               <button
                 type="button"
@@ -774,57 +1077,43 @@ export default function LaporanPage() {
               )}
             </div>
           </SectionCard>
-
-          <SectionCard
-            title="Transaksi Hari Ini"
-            subtitle={`${ordersHariIniPaid.length} pesanan lunas`}
-          >
-            {ordersHariIniPaid.length === 0 ? (
-              <p className="text-sm text-[var(--walnut-soft)]">
-                Belum ada transaksi lunas hari ini.
-              </p>
-            ) : (
-              <ul className="divide-y divide-[var(--line)]">
-                {ordersHariIniPaid.map((o) => (
-                  <li
-                    key={o.id}
-                    className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-mono font-semibold text-[var(--forest-dark)]">
-                        {o.kode_pesanan}
-                      </div>
-                      <div className="text-xs text-[var(--walnut-soft)]">
-                        {formatJamMenitWita(o.created_at)} WITA · {o.payment_method || "Lainnya"}
-                      </div>
-                    </div>
-                    <span className="font-mono font-bold text-[var(--walnut)] shrink-0 whitespace-nowrap">
-                      {formatRupiah(o.total)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
         </div>
       )}
 
       {activeTab === "bulanan" && (
         <div className="space-y-5">
-          <SectionCard title="Pilih Bulan">
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              aria-label="Pilih bulan laporan"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm font-medium"
-            >
-              {monthOptions.map((mk) => (
-                <option key={mk} value={mk}>
-                  {bulanLabel(mk)}
-                </option>
-              ))}
-            </select>
+          <SectionCard title="Pilih Bulan" badge="Bulan terpilih">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                aria-label="Pilih bulan laporan"
+                className="w-full sm:flex-1 rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm font-medium min-h-[44px]"
+              >
+                {monthOptions.map((mk) => (
+                  <option key={mk} value={mk}>
+                    {bulanLabel(mk)}
+                  </option>
+                ))}
+              </select>
+              <Link
+                href={`/admin/pengaturan/backup?bulan=${selectedMonth}`}
+                className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--forest)] text-white text-sm font-semibold hover:bg-[var(--forest-dark)] shrink-0 text-center"
+              >
+                Unduh Laporan (PDF, Excel, Gambar)
+              </Link>
+            </div>
           </SectionCard>
+
+          {renderKualitasData({
+            badge: "Bulan terpilih",
+            ordersList: ordersSelectedMonth,
+            omset: omsetSelectedMonth,
+            hpp: hppSelectedMonth,
+            biaya: totalExpensesSelectedMonth,
+            pengeluaranKategori: ringkasanSelectedMonth.pengeluaranKategori,
+            produkBelumDiisiCount: produkBelumDiisiSelectedMonth.length,
+          })}
 
           {produkBelumDiisiSelectedMonth.length > 0 && (
             <div className="rounded-2xl border border-[var(--amber)] bg-[var(--amber-tint)] p-4 text-sm text-[var(--walnut)]">
@@ -841,21 +1130,24 @@ export default function LaporanPage() {
               subtext={omsetPerubahanPersen !== null ? `vs ${bulanLabel(prevMonthKey)}` : bulanLabel(selectedMonth)}
               valueTone="forest"
             />
-            <KpiCard
-              label="Laba Kotor"
-              value={formatRupiah(labaKotorSelectedMonth)}
-              subtext={`Margin ${formatPercent(marginKotorSelectedMonth)}`}
-              valueTone="forest"
-            />
-            <KpiCard
-              label="Laba Bersih"
-              value={formatRupiah(labaBersihSelectedMonth)}
-              subtext={`Margin ${formatPercent(marginBersihSelectedMonth)}`}
-              valueTone={labaBersihSelectedMonth < 0 ? "red" : "forest"}
-            />
+            {renderKpiSelisihRupiah({
+              label: "Laba Kotor",
+              value: formatRupiah(labaKotorSelectedMonth),
+              subtext: `Margin ${formatPercent(marginKotorSelectedMonth)}`,
+              selisih: deltaLabaKotor,
+              valueTone: labaKotorSelectedMonth < 0 ? "red" : "forest",
+            })}
+            {renderKpiSelisihRupiah({
+              label: "Laba Bersih",
+              value: formatRupiah(labaBersihSelectedMonth),
+              subtext: `Margin ${formatPercent(marginBersihSelectedMonth)}`,
+              selisih: deltaLabaBersih,
+              valueTone: labaBersihSelectedMonth < 0 ? "red" : "forest",
+            })}
             <KpiCard
               label="Jumlah Transaksi"
               value={String(ordersSelectedMonth.length)}
+              deltaPercent={deltaTransaksiPersen}
               subtext={bulanLabel(selectedMonth)}
               valueTone="forest"
             />
@@ -864,16 +1156,18 @@ export default function LaporanPage() {
           {renderRingkasanLaba({
             title: "Ringkasan Laba",
             subtitle: bulanLabel(selectedMonth),
+            badge: "Bulan terpilih",
             omset: omsetSelectedMonth,
             hpp: hppSelectedMonth,
             labaKotor: labaKotorSelectedMonth,
             marginKotor: marginKotorSelectedMonth,
             biaya: totalExpensesSelectedMonth,
+            pengeluaranKategori: ringkasanSelectedMonth.pengeluaranKategori,
             labaBersih: labaBersihSelectedMonth,
             marginBersih: marginBersihSelectedMonth,
           })}
 
-          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <section className="grid grid-cols-2 lg:grid-cols-3 gap-3">
             <KpiCard
               label="Rata-rata per Pesanan"
               value={formatRupiah(rataRataPerPesanan(omsetSelectedMonth, ordersSelectedMonth.length))}
@@ -883,6 +1177,11 @@ export default function LaporanPage() {
               label="Rata-rata Pesanan / Hari"
               value={(ordersSelectedMonth.length / jumlahHariBerjalan).toFixed(1)}
               subtext={`Dari ${jumlahHariBerjalan} hari`}
+            />
+            <KpiCard
+              label="Rata-rata Item per Pesanan"
+              value={rataItemPerPesananSelectedMonth.toFixed(1)}
+              subtext="Item per pesanan"
             />
             <KpiCard
               label="Hari Terbaik"
@@ -907,9 +1206,34 @@ export default function LaporanPage() {
                   : "Belum ada data"
               }
             />
+            {perkiraanOmsetAkhirBulan !== null && (
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--white)] shadow-sm p-4 flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <p className="text-[11px] uppercase tracking-wide font-semibold text-[var(--walnut-soft)]">
+                    Perkiraan Omset Akhir Bulan
+                  </p>
+                  <span className="inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shrink-0">
+                    Perkiraan
+                  </span>
+                </div>
+                <FitText
+                  className="font-mono tabular-nums text-xl md:text-2xl font-bold text-[var(--rust)]"
+                  title={formatRupiah(perkiraanOmsetAkhirBulan)}
+                >
+                  {formatRupiah(perkiraanOmsetAkhirBulan)}
+                </FitText>
+                <p className="text-xs text-[var(--walnut-soft)] mt-auto pt-0.5">
+                  perkiraan kasar berdasarkan rata-rata harian sejauh ini
+                </p>
+              </div>
+            )}
           </section>
 
-          <SectionCard title="Omset Harian" subtitle={bulanLabel(selectedMonth)}>
+          <SectionCard
+            title="Omset Harian"
+            subtitle={bulanLabel(selectedMonth)}
+            badge="Bulan terpilih"
+          >
             <BarChart
               ariaLabel={`Diagram batang omset harian ${bulanLabel(selectedMonth)}`}
               series={[{ name: "Omset", color: "var(--forest)" }]}
@@ -926,8 +1250,28 @@ export default function LaporanPage() {
           </SectionCard>
 
           <SectionCard
+            title="Pola Hari dalam Seminggu"
+            subtitle={`Rata-rata omset Senin - Minggu (${bulanLabel(selectedMonth)})`}
+            badge="Bulan terpilih"
+          >
+            <BarChart
+              ariaLabel={`Diagram batang pola hari dalam seminggu ${bulanLabel(selectedMonth)}`}
+              series={[{ name: "Rata-rata Omset", color: "var(--forest)" }]}
+              highlightIndex={bestWeekdayIdx}
+              highlightColor="var(--rust)"
+              formatValue={formatRupiah}
+              items={polaHariMinggu.map((item) => ({
+                label: item.label,
+                values: [item.rataOmset],
+                tooltip: `${item.hari}: rata-rata ${formatRupiah(item.rataOmset)} (${item.jumlahTransaksi} trx dari ${item.jumlahKemunculan} hari)`,
+              }))}
+            />
+          </SectionCard>
+
+          <SectionCard
             title="Tren Omset dan Laba Bersih"
             subtitle={`Hingga ${bulanLabel(selectedMonth)}`}
+            badge="Bulan terpilih"
           >
             <BarChart
               ariaLabel="Diagram batang tren omset dan laba bersih bulanan"
@@ -944,7 +1288,11 @@ export default function LaporanPage() {
           </SectionCard>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <SectionCard title="Komposisi Metode Bayar" subtitle={bulanLabel(selectedMonth)}>
+            <SectionCard
+              title="Komposisi Metode Bayar"
+              subtitle={bulanLabel(selectedMonth)}
+              badge="Bulan terpilih"
+            >
               <DonutChart
                 ariaLabel={`Komposisi metode bayar ${bulanLabel(selectedMonth)}`}
                 centerLabel="Total Omset"
@@ -957,7 +1305,11 @@ export default function LaporanPage() {
               />
             </SectionCard>
 
-            <SectionCard title="Pengeluaran per Kategori" subtitle={bulanLabel(selectedMonth)}>
+            <SectionCard
+              title="Pengeluaran per Kategori"
+              subtitle={bulanLabel(selectedMonth)}
+              badge="Bulan terpilih"
+            >
               <DonutChart
                 ariaLabel={`Pengeluaran per kategori ${bulanLabel(selectedMonth)}`}
                 centerLabel="Total"
@@ -978,14 +1330,22 @@ export default function LaporanPage() {
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <SectionCard title="Menu Terlaris" subtitle={bulanLabel(selectedMonth)}>
+            <SectionCard
+              title="Menu Terlaris"
+              subtitle={bulanLabel(selectedMonth)}
+              badge="Bulan terpilih"
+            >
               <HBarList
                 emptyText="Belum ada data penjualan bulan ini."
                 items={menuTerlarisSelectedMonth.map(([label, value]) => ({ label, value }))}
               />
             </SectionCard>
 
-            <SectionCard title="Jam Tersibuk" subtitle={`${bulanLabel(selectedMonth)} (WITA)`}>
+            <SectionCard
+              title="Jam Tersibuk"
+              subtitle={`${bulanLabel(selectedMonth)} (WITA)`}
+              badge="Bulan terpilih"
+            >
               <BarChart
                 ariaLabel={`Diagram batang jam tersibuk ${bulanLabel(selectedMonth)}`}
                 series={[{ name: "Transaksi", color: "var(--forest)" }]}
@@ -1003,6 +1363,7 @@ export default function LaporanPage() {
           <SectionCard
             title="Rincian Pengeluaran"
             subtitle={`${expensesSelectedMonth.length} item · ${bulanLabel(selectedMonth)}`}
+            badge="Bulan terpilih"
           >
             {expensesSelectedMonth.length === 0 ? (
               <p className="text-xs text-[var(--walnut-soft)]">Tidak ada pengeluaran bulan ini.</p>

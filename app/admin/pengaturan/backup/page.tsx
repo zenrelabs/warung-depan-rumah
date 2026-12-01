@@ -189,6 +189,13 @@ export default function BackupDanLaporanPage() {
   }
 
   useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("bulan");
+    if (param && /^\d{4}-\d{2}$/.test(param) && monthOptions.includes(param)) {
+      setSelectedMonth(param);
+    }
+  }, [monthOptions]);
+
+  useEffect(() => {
     async function load() {
       setLoading(true);
       try {

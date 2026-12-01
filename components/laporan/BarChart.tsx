@@ -19,6 +19,7 @@ type BarChartProps = {
   ariaLabel: string;
   formatValue?: (v: number) => string;
   showValueLabels?: boolean;
+  onBarClick?: (index: number) => void;
 };
 
 function formatSingkat(n: number): string {
@@ -43,6 +44,7 @@ export default function BarChart({
   ariaLabel,
   formatValue,
   showValueLabels = true,
+  onBarClick,
 }: BarChartProps) {
   const width = 560;
   const height = 210;
@@ -143,9 +145,34 @@ export default function BarChart({
             barW * seriesCount + gapBetweenBars * (seriesCount - 1);
           const groupStartX = groupCenter - totalGroupW / 2;
           const isHighlighted = highlightIndex === idx;
+          const clickableProps = onBarClick
+            ? {
+                role: "button" as const,
+                tabIndex: 0,
+                "aria-label":
+                  item.tooltip ?? `${item.label}: ${fmtTooltip(item.values[0] ?? 0)}`,
+                onClick: () => onBarClick(idx),
+                onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onBarClick(idx);
+                  }
+                },
+                style: { cursor: "pointer" },
+              }
+            : {};
 
           return (
-            <g key={`${item.label}-${idx}`}>
+            <g key={`${item.label}-${idx}`} {...clickableProps}>
+              {onBarClick && (
+                <rect
+                  x={groupStartX}
+                  y={padTop}
+                  width={Math.max(groupInnerW, 12)}
+                  height={plotH}
+                  fill="transparent"
+                />
+              )}
               {series.map((s, si) => {
                 const val = item.values[si] ?? 0;
                 const valY = padTop + ((maxVal - val) / range) * plotH;
