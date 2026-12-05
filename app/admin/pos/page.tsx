@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { getMenu, createOrder } from "@/lib/queries";
 import type { MenuItem } from "@/lib/types";
-import MenuThumb from "@/components/MenuThumb";
+
+const CAT_ICON: Record<string, string> = {
+  "Roti Maryam": "🫓",
+  Camilan: "🍟",
+  "Es Teh": "🥤",
+  "Es Susu": "🥛",
+  "Healthy Food": "🥗",
+};
 
 function rupiah(n: number) {
   return "Rp" + Math.round(n || 0).toLocaleString("id-ID");
@@ -436,7 +443,14 @@ export default function AdminPosPage() {
                     }
                   >
                     <div className="aspect-[4/3] w-full relative overflow-hidden">
-                      <MenuThumb kategori={m.kategori} foto={m.foto} nama={m.nama} />
+                      <div className="w-full h-full bg-[var(--rust-tint)] flex items-center justify-center text-3xl">
+                        {m.foto ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={m.foto} alt={m.nama} className="w-full h-full object-cover" />
+                        ) : (
+                          CAT_ICON[m.kategori || ""] || "🍽"
+                        )}
+                      </div>
                       {inCart && (
                         <span className="absolute top-2 right-2 min-w-[26px] h-[26px] px-1.5 rounded-full bg-[var(--rust)] text-white text-xs font-bold flex items-center justify-center font-mono">
                           {inCart.qty}
