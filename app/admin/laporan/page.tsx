@@ -30,6 +30,7 @@ import {
   perMetodeBayar,
   pesananPerJam,
   rataRataPerPesanan,
+  ringkasJamRamai,
   topMenu,
   toWita,
   warnaKategoriPengeluaran,
@@ -46,6 +47,7 @@ import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
 import RingkasanSingkat from "@/components/laporan/RingkasanSingkat";
 import LipatanRincian from "@/components/laporan/LipatanRincian";
 import DaftarPengeluaran from "@/components/laporan/DaftarPengeluaran";
+import JamRamai from "@/components/laporan/JamRamai";
 import {
   buatRingkasanBulanan,
   hitungCakupanHPP,
@@ -401,6 +403,10 @@ export default function LaporanPage() {
   );
   const busiestHourSelectedMonth = useMemo(
     () => jamTersibuk(hourlySelectedMonth),
+    [hourlySelectedMonth]
+  );
+  const ringkasanJamSelectedMonth = useMemo(
+    () => ringkasJamRamai(hourlySelectedMonth),
     [hourlySelectedMonth]
   );
   const metodeBayarSelectedMonth = useMemo(
@@ -1272,26 +1278,10 @@ export default function LaporanPage() {
 
             <SectionCard
               title="Jam Tersibuk, Bulan Ini"
-              subtitle="Berdasarkan jam WITA"
+              subtitle="Pesanan lunas per jam (WITA)"
               badge="Bulan ini"
             >
-              <BarChart
-                ariaLabel={(() => {
-                  const sibuk = jamTersibuk(jamBulanIniCounts);
-                  return sibuk
-                    ? `Jam tersibuk bulan ini, paling ramai pukul ${String(sibuk.jam).padStart(2, "0")}:00 (${sibuk.jumlah} transaksi)`
-                    : "Jam tersibuk bulan ini";
-                })()}
-                series={[{ name: "Transaksi", color: "var(--forest)" }]}
-                integerTicks
-                formatValue={(v) => `${v} transaksi`}
-                showValueLabels={false}
-                items={jamBulanIniCounts.map((count, jam) => ({
-                  label: String(jam).padStart(2, "0"),
-                  values: [count],
-                  tooltip: `Jam ${String(jam).padStart(2, "0")}:00 WITA — ${count} transaksi`,
-                }))}
-              />
+              <JamRamai counts={jamBulanIniCounts} />
             </SectionCard>
           </div>
           </LipatanRincian>
@@ -1504,13 +1494,17 @@ export default function LaporanPage() {
             <KpiCard
               label="Jam Tersibuk"
               value={
-                busiestHourSelectedMonth
-                  ? `${String(busiestHourSelectedMonth.jam).padStart(2, "0")}:00`
-                  : "—"
+                ringkasanJamSelectedMonth.puncak.length > 0
+                  ? `${String(ringkasanJamSelectedMonth.puncak[0]).padStart(2, "0")}.00-${String(ringkasanJamSelectedMonth.puncak[0] + 1).padStart(2, "0")}.00`
+                  : "-"
               }
               subtext={
-                busiestHourSelectedMonth
-                  ? `${busiestHourSelectedMonth.jumlah} transaksi`
+                ringkasanJamSelectedMonth.puncak.length > 0
+                  ? `${ringkasanJamSelectedMonth.jumlahPuncak} pesanan, WITA${
+                      ringkasanJamSelectedMonth.puncak.length > 1
+                        ? `, ada ${ringkasanJamSelectedMonth.puncak.length} jam seri`
+                        : ""
+                    }`
                   : "Belum ada data"
               }
             />
@@ -1693,22 +1687,7 @@ export default function LaporanPage() {
               subtitle={`${bulanLabel(selectedMonth)} (WITA)`}
               badge="Bulan terpilih"
             >
-              <BarChart
-                ariaLabel={
-                  busiestHourSelectedMonth
-                    ? `Jam tersibuk ${bulanLabel(selectedMonth)}, paling ramai pukul ${String(busiestHourSelectedMonth.jam).padStart(2, "0")}:00 (${busiestHourSelectedMonth.jumlah} transaksi)`
-                    : `Jam tersibuk ${bulanLabel(selectedMonth)}`
-                }
-                series={[{ name: "Transaksi", color: "var(--forest)" }]}
-                integerTicks
-                formatValue={(v) => `${v} transaksi`}
-                showValueLabels={false}
-                items={hourlySelectedMonth.map((count, jam) => ({
-                  label: String(jam).padStart(2, "0"),
-                  values: [count],
-                  tooltip: `Jam ${String(jam).padStart(2, "0")}:00 WITA — ${count} transaksi`,
-                }))}
-              />
+              <JamRamai counts={hourlySelectedMonth} />
             </SectionCard>
           </div>
 

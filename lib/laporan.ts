@@ -303,3 +303,57 @@ export function formatTanggalJamWita(iso: string): string {
     .replace(".", ":");
   return `${tgl}, ${jam}`;
 }
+
+export type RingkasanJamRamai = {
+  total: number;
+  jamAwal: number | null;
+  jamAkhir: number | null;
+  puncak: number[];
+  jumlahPuncak: number;
+};
+
+export function ringkasJamRamai(counts: number[]): RingkasanJamRamai {
+  let total = 0;
+  let jamAwal: number | null = null;
+  let jamAkhir: number | null = null;
+  let jumlahPuncak = 0;
+
+  for (let jam = 0; jam < counts.length; jam++) {
+    const val = counts[jam] ?? 0;
+    const jumlah = Number.isFinite(val) && val > 0 ? val : 0;
+    total += jumlah;
+    if (jumlah > 0) {
+      if (jamAwal === null) jamAwal = jam;
+      jamAkhir = jam;
+      if (jumlah > jumlahPuncak) {
+        jumlahPuncak = jumlah;
+      }
+    }
+  }
+
+  if (total === 0) {
+    return {
+      total: 0,
+      jamAwal: null,
+      jamAkhir: null,
+      puncak: [],
+      jumlahPuncak: 0,
+    };
+  }
+
+  const puncak: number[] = [];
+  for (let jam = 0; jam < counts.length; jam++) {
+    const val = counts[jam] ?? 0;
+    if (Number.isFinite(val) && val === jumlahPuncak) {
+      puncak.push(jam);
+    }
+  }
+
+  return {
+    total,
+    jamAwal,
+    jamAkhir,
+    puncak,
+    jumlahPuncak,
+  };
+}
