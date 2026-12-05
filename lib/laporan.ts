@@ -276,3 +276,30 @@ export function buatTickSumbu(maks: number, bilanganBulat: boolean): number[] {
 
   return ticks;
 }
+
+export function formatTanggalWita(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Makassar",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
+
+export function formatTanggalJamWita(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  const tgl = formatTanggalWita(iso);
+  const jam = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Makassar",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    hourCycle: "h23",
+  })
+    .format(d)
+    .replace(".", ":");
+  return `${tgl}, ${jam}`;
+}

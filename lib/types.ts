@@ -53,6 +53,10 @@ export type Expense = {
   nominal: number;
   keterangan: string | null;
   tanggal: string;
+  created_at?: string;
+  created_by?: string | null;
+  updated_at?: string | null;
+  updated_by?: string | null;
 };
 
 export type Salary = {

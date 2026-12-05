@@ -7,6 +7,9 @@ import {
   getOrders,
   getExpenses,
   addExpense,
+  updateExpense,
+  deleteExpense,
+  getDaftarStaf,
   getMenu,
   getMenuModalMap,
   getOrderModalMap,
@@ -42,6 +45,7 @@ import HBarList from "@/components/laporan/HBarList";
 import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
 import RingkasanSingkat from "@/components/laporan/RingkasanSingkat";
 import LipatanRincian from "@/components/laporan/LipatanRincian";
+import DaftarPengeluaran from "@/components/laporan/DaftarPengeluaran";
 import {
   buatRingkasanBulanan,
   hitungCakupanHPP,
@@ -51,6 +55,15 @@ import type { AdminProfile, Order, Expense, MenuItem, MenuModalMap, OrderModalMa
 
 const LAPORAN_BULANAN_MULAI = "2026-09";
 const HARI_SINGKAT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const KATEGORI_PENGELUARAN: { value: string; label: string }[] = [
+  { value: "Bahan Baku/Restock", label: "Bahan Baku/Restock" },
+  { value: "Utilitas", label: "Utilitas (listrik, air, internet)" },
+  { value: "Operasional", label: "Operasional" },
+  { value: "Marketing", label: "Marketing" },
+  { value: "SDM", label: "SDM" },
+  { value: "Gaji", label: "Gaji" },
+  { value: "Lain-lain", label: "Lain-lain" },
+];
 
 function formatRupiah(n: number) {
   const bulat = Math.round(Number.isFinite(n) ? n : 0);
@@ -85,6 +98,21 @@ export default function LaporanPage() {
   const [expNominal, setExpNominal] = useState("");
   const [expKeterangan, setExpKeterangan] = useState("");
   const [savingExpense, setSavingExpense] = useState(false);
+  const [namaPengguna, setNamaPengguna] = useState<Record<string, string>>({});
+  const namaPenggunaLoadedRef = useRef(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [editExpKategori, setEditExpKategori] = useState("");
+  const [editExpNominal, setEditExpNominal] = useState("");
+  const [editExpKeterangan, setEditExpKeterangan] = useState("");
+  const [editExpTanggal, setEditExpTanggal] = useState("");
+  const [editExpTanggalAwal, setEditExpTanggalAwal] = useState("");
+  const [savingEditExpense, setSavingEditExpense] = useState(false);
+  const [editExpenseError, setEditExpenseError] = useState<string | null>(null);
+  const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
+  const [deletingExpenseBusy, setDeletingExpenseBusy] = useState(false);
+  const [deleteExpenseError, setDeleteExpenseError] = useState<string | null>(null);
+  const editDialogRef = useRef<HTMLDialogElement | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement | null>(null);
   const [activeTab, setActiveTab] = useState<"harian" | "bulanan">("harian");
 
   const todayWita = useMemo(() => hariIniWita(), []);
@@ -118,6 +146,20 @@ export default function LaporanPage() {
         setExpenses(expList);
         setMenuModalMap(mModalMap);
         setOrderModalMap(oModalMap);
+        if (!namaPenggunaLoadedRef.current) {
+          const fallbackMap: Record<string, string> = {};
+          if (prof.id && prof.nama) fallbackMap[prof.id] = prof.nama;
+          try {
+            const stafList = await getDaftarStaf();
+            for (const staf of stafList) {
+              if (staf.id && staf.nama) fallbackMap[staf.id] = staf.nama;
+            }
+            namaPenggunaLoadedRef.current = true;
+          } catch (err) {
+            console.error(err);
+          }
+          setNamaPengguna(fallbackMap);
+        }
       }
       setLoadError(false);
       setLastUpdatedWita(formatJamMenitWita(new Date().toISOString()));
@@ -135,6 +177,26 @@ export default function LaporanPage() {
     }
     init();
   }, []);
+
+  useEffect(() => {
+    const dialog = editDialogRef.current;
+    if (!dialog) return;
+    if (editingExpense && !dialog.open) {
+      dialog.showModal();
+    } else if (!editingExpense && dialog.open) {
+      dialog.close();
+    }
+  }, [editingExpense]);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (deletingExpense && !dialog.open) {
+      dialog.showModal();
+    } else if (!deletingExpense && dialog.open) {
+      dialog.close();
+    }
+  }, [deletingExpense]);
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -508,6 +570,91 @@ export default function LaporanPage() {
       alert("Gagal menyimpan pengeluaran. Coba lagi.");
     } finally {
       setSavingExpense(false);
+    }
+  }
+
+  function openEditExpense(item: Expense) {
+    if (!isSuper) return;
+    const hariWita = toWita(item.tanggal).hariKey;
+    setEditExpKategori(item.kategori);
+    setEditExpNominal(String(item.nominal));
+    setEditExpKeterangan(item.keterangan ?? "");
+    setEditExpTanggal(hariWita);
+    setEditExpTanggalAwal(hariWita);
+    setEditExpenseError(null);
+    setEditingExpense(item);
+  }
+
+  function closeEditExpense() {
+    if (savingEditExpense) return;
+    setEditingExpense(null);
+    setEditExpenseError(null);
+  }
+
+  async function handleSaveEditExpense() {
+    if (!isSuper || !editingExpense) return;
+    const nominalNum = Number(editExpNominal);
+    if (!editExpKategori.trim() || !nominalNum || nominalNum <= 0) {
+      setEditExpenseError("Isi kategori dan nominal pengeluaran dengan benar.");
+      return;
+    }
+    const tanggalDiubah = editExpTanggal !== editExpTanggalAwal;
+    if (tanggalDiubah && !/^\d{4}-\d{2}-\d{2}$/.test(editExpTanggal)) {
+      setEditExpenseError("Pilih tanggal transaksi yang valid.");
+      return;
+    }
+    setSavingEditExpense(true);
+    setEditExpenseError(null);
+    try {
+      await updateExpense(editingExpense.id, {
+        kategori: editExpKategori.trim(),
+        nominal: nominalNum,
+        keterangan: editExpKeterangan.trim(),
+        ...(tanggalDiubah ? { tanggal: `${editExpTanggal}T12:00:00+08:00` } : {}),
+      });
+      setRefreshing(true);
+      const expList = await getExpenses();
+      setExpenses(expList);
+      setRefreshing(false);
+      setEditingExpense(null);
+    } catch (err) {
+      console.error(err);
+      setRefreshing(false);
+      setEditExpenseError("Gagal menyimpan perubahan pengeluaran. Coba lagi.");
+    } finally {
+      setSavingEditExpense(false);
+    }
+  }
+
+  function openDeleteExpense(item: Expense) {
+    if (!isSuper) return;
+    setDeleteExpenseError(null);
+    setDeletingExpense(item);
+  }
+
+  function closeDeleteExpense() {
+    if (deletingExpenseBusy) return;
+    setDeletingExpense(null);
+    setDeleteExpenseError(null);
+  }
+
+  async function handleConfirmDeleteExpense() {
+    if (!isSuper || !deletingExpense) return;
+    setDeletingExpenseBusy(true);
+    setDeleteExpenseError(null);
+    try {
+      await deleteExpense(deletingExpense.id);
+      setRefreshing(true);
+      const expList = await getExpenses();
+      setExpenses(expList);
+      setRefreshing(false);
+      setDeletingExpense(null);
+    } catch (err) {
+      console.error(err);
+      setRefreshing(false);
+      setDeleteExpenseError("Gagal menghapus pengeluaran. Coba lagi.");
+    } finally {
+      setDeletingExpenseBusy(false);
     }
   }
 
@@ -1220,23 +1367,13 @@ export default function LaporanPage() {
             )}
 
             <div>
-              {expensesThisMonth.length === 0 ? (
-                <p className="text-xs text-[var(--walnut-soft)]">Belum ada pengeluaran bulan ini.</p>
-              ) : (
-                <ul className="divide-y divide-[var(--line)]">
-                  {expensesThisMonth.map((e) => (
-                    <li key={e.id} className="flex justify-between gap-3 py-2 text-sm">
-                      <span className="min-w-0 break-words">
-                        {e.kategori}
-                        {e.keterangan ? ` — ${e.keterangan}` : ""}
-                      </span>
-                      <span className="text-[var(--red)] font-sans tabular-nums shrink-0 whitespace-nowrap">
-                        -{formatRupiah(e.nominal)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <DaftarPengeluaran
+                items={expensesThisMonth}
+                namaPengguna={namaPengguna}
+                onUbah={openEditExpense}
+                onHapus={openDeleteExpense}
+                emptyText="Belum ada pengeluaran bulan ini."
+              />
             </div>
           </SectionCard>
         </div>
@@ -1579,23 +1716,13 @@ export default function LaporanPage() {
             subtitle={`${expensesSelectedMonth.length} item · ${bulanLabel(selectedMonth)}`}
             badge="Bulan terpilih"
           >
-            {expensesSelectedMonth.length === 0 ? (
-              <p className="text-xs text-[var(--walnut-soft)]">Tidak ada pengeluaran bulan ini.</p>
-            ) : (
-              <ul className="divide-y divide-[var(--line)]">
-                {expensesSelectedMonth.map((e) => (
-                  <li key={e.id} className="flex justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 break-words">
-                      {e.kategori}
-                      {e.keterangan ? ` — ${e.keterangan}` : ""}
-                    </span>
-                    <span className="text-[var(--red)] font-sans tabular-nums shrink-0 whitespace-nowrap">
-                      -{formatRupiah(e.nominal)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <DaftarPengeluaran
+              items={expensesSelectedMonth}
+              namaPengguna={namaPengguna}
+              onUbah={openEditExpense}
+              onHapus={openDeleteExpense}
+              emptyText="Tidak ada pengeluaran bulan ini."
+            />
             <p className="text-xs text-[var(--walnut-soft)] italic">
               Catatan: tombol tambah pengeluaran ada di tab &quot;Harian&quot; — pengeluaran baru selalu tercatat untuk bulan berjalan.
             </p>
@@ -1603,6 +1730,232 @@ export default function LaporanPage() {
           </LipatanRincian>
         </div>
       )}
+
+      <dialog
+        ref={editDialogRef}
+        onCancel={(e) => {
+          if (savingEditExpense) e.preventDefault();
+        }}
+        onClose={closeEditExpense}
+        className="hp-modal-penuh p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
+      >
+        <div className="hp-modal-inner flex flex-col h-full md:h-auto md:max-h-[90vh]">
+          <div className="hp-modal-header flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-[var(--line)] md:px-6">
+            <h3 className="text-lg font-semibold text-[var(--forest-dark)]">
+              Edit Pengeluaran
+            </h3>
+            <button
+              type="button"
+              onClick={closeEditExpense}
+              disabled={savingEditExpense}
+              aria-label="Tutup"
+              className="min-h-[2.75rem] min-w-[2.75rem] flex items-center justify-center text-[var(--walnut-soft)] disabled:opacity-50"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-5 w-5"
+              >
+                <path
+                  d="M5 5L15 15M15 5L5 15"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div className="hp-modal-body flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-3">
+            {editExpenseError && (
+              <div className="rounded-xl border border-[var(--red)] bg-[var(--red-tint)] px-3 py-2 text-xs text-[var(--red)]">
+                {editExpenseError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-[var(--walnut-soft)] mb-1">
+                Kategori
+              </label>
+              <select
+                value={editExpKategori}
+                onChange={(e) => setEditExpKategori(e.target.value)}
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm"
+              >
+                <option value="">Pilih kategori</option>
+                {editingExpense &&
+                  !KATEGORI_PENGELUARAN.some(
+                    (k) => k.value === editingExpense.kategori
+                  ) && (
+                    <option value={editingExpense.kategori}>
+                      {editingExpense.kategori}
+                    </option>
+                  )}
+                {KATEGORI_PENGELUARAN.map((k) => (
+                  <option key={k.value} value={k.value}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[var(--walnut-soft)] mb-1">
+                Nominal (Rp)
+              </label>
+              <input
+                type="number"
+                placeholder="Nominal"
+                value={editExpNominal}
+                onChange={(e) => setEditExpNominal(e.target.value)}
+                className="w-full font-sans tabular-nums rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[var(--walnut-soft)] mb-1">
+                Keterangan (opsional)
+              </label>
+              <input
+                type="text"
+                placeholder="Keterangan (opsional)"
+                value={editExpKeterangan}
+                onChange={(e) => setEditExpKeterangan(e.target.value)}
+                className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[var(--walnut-soft)] mb-1">
+                Tanggal transaksi (WITA)
+              </label>
+              <input
+                type="date"
+                value={editExpTanggal}
+                onChange={(e) => setEditExpTanggal(e.target.value)}
+                className="w-full font-sans tabular-nums rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="hp-modal-footer flex-shrink-0 flex justify-end gap-2 border-t border-[var(--line)] px-4 py-3 md:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={closeEditExpense}
+              disabled={savingEditExpense}
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--line)] disabled:opacity-50"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveEditExpense}
+              disabled={savingEditExpense}
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--forest)] text-white hover:bg-[var(--forest-dark)] disabled:opacity-50"
+            >
+              {savingEditExpense ? "Menyimpan..." : "Simpan"}
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog
+        ref={deleteDialogRef}
+        onCancel={(e) => {
+          if (deletingExpenseBusy) e.preventDefault();
+        }}
+        onClose={closeDeleteExpense}
+        className="hp-modal-penuh p-0 border-0 bg-[var(--white)] text-[var(--walnut)] backdrop:bg-black/40 w-full h-full max-w-none max-h-none m-0 rounded-none md:m-auto md:h-auto md:max-h-[90vh] md:max-w-md md:rounded-2xl"
+      >
+        <div className="hp-modal-inner flex flex-col h-full md:h-auto md:max-h-[90vh]">
+          <div className="hp-modal-header flex-shrink-0 flex justify-between items-center px-4 py-3 border-b border-[var(--line)] md:px-6">
+            <h3 className="text-lg font-semibold text-[var(--forest-dark)]">
+              Hapus Pengeluaran
+            </h3>
+            <button
+              type="button"
+              onClick={closeDeleteExpense}
+              disabled={deletingExpenseBusy}
+              aria-label="Tutup"
+              className="min-h-[2.75rem] min-w-[2.75rem] flex items-center justify-center text-[var(--walnut-soft)] disabled:opacity-50"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-5 w-5"
+              >
+                <path
+                  d="M5 5L15 15M15 5L5 15"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div className="hp-modal-body flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-3">
+            {deleteExpenseError && (
+              <div className="rounded-xl border border-[var(--red)] bg-[var(--red-tint)] px-3 py-2 text-xs text-[var(--red)]">
+                {deleteExpenseError}
+              </div>
+            )}
+
+            <p className="text-sm font-medium text-[var(--walnut)]">
+              Hapus pengeluaran ini?
+            </p>
+
+            {deletingExpense && (
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] p-3.5 space-y-1">
+                <div className="flex justify-between items-baseline gap-3 text-sm">
+                  <span className="min-w-0 break-words font-semibold text-[var(--walnut)]">
+                    {deletingExpense.kategori}
+                  </span>
+                  <span className="text-[var(--red)] font-sans tabular-nums font-semibold shrink-0 whitespace-nowrap">
+                    -{formatRupiah(deletingExpense.nominal)}
+                  </span>
+                </div>
+                {deletingExpense.keterangan && (
+                  <p className="text-xs text-[var(--walnut-soft)] break-words">
+                    {deletingExpense.keterangan}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {deletingExpense?.kategori === "Gaji" && (
+              <div className="rounded-xl border border-[var(--amber)] bg-[var(--amber-tint)] px-3 py-2.5 text-xs text-[var(--amber)]">
+                Catatan gaji ini dibuat dari halaman Penggajian. Menghapusnya tidak membatalkan status sudah dibayar di sana.
+              </div>
+            )}
+
+            <p className="text-xs text-[var(--walnut-soft)]">
+              Riwayat perubahan dan penghapusan pengeluaran tetap tersimpan di catatan sistem.
+            </p>
+          </div>
+
+          <div className="hp-modal-footer flex-shrink-0 flex justify-end gap-2 border-t border-[var(--line)] px-4 py-3 md:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={closeDeleteExpense}
+              disabled={deletingExpenseBusy}
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--line)] disabled:opacity-50"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDeleteExpense}
+              disabled={deletingExpenseBusy}
+              className="min-h-[2.75rem] px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--red)] text-white disabled:opacity-50"
+            >
+              {deletingExpenseBusy ? "Menghapus..." : "Ya, Hapus"}
+            </button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

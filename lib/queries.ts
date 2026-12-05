@@ -547,6 +547,34 @@ export async function addExpense(kategori: string, nominal: number, keterangan: 
   if (error) throw error;
 }
 
+export async function updateExpense(
+  id: number,
+  data: { kategori: string; nominal: number; keterangan: string; tanggal?: string }
+) {
+  const supabase = createBrowserClient();
+  const payload: {
+    kategori: string;
+    nominal: number;
+    keterangan: string;
+    tanggal?: string;
+  } = {
+    kategori: data.kategori,
+    nominal: data.nominal,
+    keterangan: data.keterangan,
+  };
+  if (data.tanggal !== undefined) {
+    payload.tanggal = data.tanggal;
+  }
+  const { error } = await supabase.from("expenses").update(payload).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteExpense(id: number) {
+  const supabase = createBrowserClient();
+  const { error } = await supabase.from("expenses").delete().eq("id", id);
+  if (error) throw error;
+}
+
 export async function getSalaries(): Promise<Salary[]> {
   const supabase = createBrowserClient();
   const { data, error } = await supabase.from("salaries").select("*").order("nama");
