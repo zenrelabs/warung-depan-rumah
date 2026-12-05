@@ -41,6 +41,7 @@ import DonutChart from "@/components/laporan/DonutChart";
 import HBarList from "@/components/laporan/HBarList";
 import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
 import RingkasanSingkat from "@/components/laporan/RingkasanSingkat";
+import LipatanRincian from "@/components/laporan/LipatanRincian";
 import {
   buatRingkasanBulanan,
   hitungCakupanHPP,
@@ -1057,6 +1058,10 @@ export default function LaporanPage() {
             </div>
           )}
 
+          <LipatanRincian
+            judul="Rincian Laba Bulan Ini"
+            keterangan="Laba kotor, biaya, dan laba bersih per kategori"
+          >
           {paidOrdersThisMonth.length === 0 ? (
             <SectionCard
               title="Ringkasan Laba, Bulan Ini"
@@ -1096,7 +1101,12 @@ export default function LaporanPage() {
               marginBersih: marginBersihBulanIni,
             })
           )}
+          </LipatanRincian>
 
+          <LipatanRincian
+            judul="Menu Terlaris dan Jam Tersibuk"
+            keterangan="Menu yang paling laku dan jam ramai"
+          >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <SectionCard
               title="Menu Terlaris (Top 5)"
@@ -1137,6 +1147,7 @@ export default function LaporanPage() {
               />
             </SectionCard>
           </div>
+          </LipatanRincian>
 
           <SectionCard
             title="Pengeluaran Bulan Ini"
@@ -1277,6 +1288,10 @@ export default function LaporanPage() {
             </div>
           )}
 
+          <LipatanRincian
+            judul="Rincian Laba dan Angka Lain"
+            keterangan="Laba kotor, laba bersih, rata-rata per pesanan, hari terbaik"
+          >
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard
               label="Omset"
@@ -1383,7 +1398,12 @@ export default function LaporanPage() {
               </div>
             )}
           </section>
+          </LipatanRincian>
 
+          <LipatanRincian
+            judul="Grafik dan Tren"
+            keterangan="Omset harian, pola hari, tren, dan komposisi"
+          >
           <SectionCard
             title="Omset Harian"
             subtitle={bulanLabel(selectedMonth)}
@@ -1501,7 +1521,12 @@ export default function LaporanPage() {
               />
             </SectionCard>
           </div>
+          </LipatanRincian>
 
+          <LipatanRincian
+            judul="Pembayaran, Menu, dan Pengeluaran"
+            keterangan="Metode bayar, menu terlaris, jam tersibuk, rincian biaya"
+          >
           <RingkasanPembayaran
             periods={[
               { key: "bulan", label: bulanLabel(selectedMonth), orders: ordersSelectedMonthAll },
@@ -1575,6 +1600,7 @@ export default function LaporanPage() {
               Catatan: tombol tambah pengeluaran ada di tab &quot;Harian&quot; — pengeluaran baru selalu tercatat untuk bulan berjalan.
             </p>
           </SectionCard>
+          </LipatanRincian>
         </div>
       )}
     </div>
