@@ -2,24 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getMyProfile, getOrders, getMenu } from "@/lib/queries";
+import { bulanKeyDariDate, geserHariWita, hariIniWita, toWita } from "@/lib/laporan";
 import AbsenCard from "@/components/AbsenCard";
 import PengingatBackup from "@/components/PengingatBackup";
 import RingkasanPembayaran from "@/components/RingkasanPembayaran";
 import type { AdminProfile, Order, MenuItem } from "@/lib/types";
-
-function isSameLocalDay(isoString: string, ref: Date) {
-  const d = new Date(isoString);
-  return (
-    d.getFullYear() === ref.getFullYear() &&
-    d.getMonth() === ref.getMonth() &&
-    d.getDate() === ref.getDate()
-  );
-}
-
-function isSameLocalMonth(isoString: string, ref: Date) {
-  const d = new Date(isoString);
-  return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
-}
 
 function formatRupiah(n: number) {
   return "Rp " + n.toLocaleString("id-ID");
@@ -50,11 +37,13 @@ export default function AdminDashboardPage() {
     }
     load();
   }, []);
-  const today = useMemo(() => new Date(), []);
+  const isSuper = profile?.role === "super";
+  const todayWita = useMemo(() => hariIniWita(), []);
+  const currentMonthWita = useMemo(() => bulanKeyDariDate(new Date()), []);
 
   const todayCount = useMemo(
-    () => orders.filter((o) => isSameLocalDay(o.created_at, today)).length,
-    [orders, today]
+    () => orders.filter((o) => toWita(o.created_at).hariKey === todayWita).length,
+    [orders, todayWita]
   );
   const processingCount = useMemo(
     () => orders.filter((o) => o.status === "Diproses").length,
@@ -66,29 +55,36 @@ export default function AdminDashboardPage() {
   );
   const recentOrders = useMemo(() => orders.slice(0, 5), [orders]);
   const ordersHariIni = useMemo(
-    () => orders.filter((o) => isSameLocalDay(o.created_at, today)),
-    [orders, today]
+    () => orders.filter((o) => toWita(o.created_at).hariKey === todayWita),
+    [orders, todayWita]
   );
   const ordersBulanIni = useMemo(
-    () => orders.filter((o) => isSameLocalMonth(o.created_at, today)),
-    [orders, today]
+    () => orders.filter((o) => toWita(o.created_at).bulanKey === currentMonthWita),
+    [orders, currentMonthWita]
   );
 
   const totalRevenue = useMemo(() => {
+    if (!isSuper) return 0;
     return orders.filter((o) => o.paid && o.status !== "Dibatalkan").reduce((sum, o) => sum + o.total, 0);
-  }, [orders]);
+  }, [orders, isSuper]);
   const trend7Days = useMemo(() => {
-    const days: { label: string; date: Date; total: number }[] = [];
+    const days: { label: string; hariKey: string; total: number }[] = [];
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
+      const hariKey = geserHariWita(todayWita, -i);
+      const [y, m, d] = hariKey.split("-").map(Number);
+      const dayIdx = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
       const total = orders
-        .filter((o) => o.paid && o.status !== "Dibatalkan" && isSameLocalDay(o.created_at, d))
+        .filter(
+          (o) =>
+            o.paid &&
+            o.status !== "Dibatalkan" &&
+            toWita(o.created_at).hariKey === hariKey
+        )
         .reduce((sum, o) => sum + o.total, 0);
-      days.push({ label: DAY_LABELS[d.getDay()], date: d, total });
+      days.push({ label: DAY_LABELS[dayIdx], hariKey, total });
     }
     return days;
-  }, [orders, today]);
+  }, [orders, todayWita]);
 
   const omsetHariIni = useMemo(() => {
     if (trend7Days.length === 0) return 0;
@@ -137,7 +133,7 @@ export default function AdminDashboardPage() {
       {/* OMSET & TREN */}
       <section className="hp-dash-card rounded-xl border border-[var(--line)] bg-[var(--white)] p-4 md:p-6 space-y-4">
         <h2 className="font-display text-lg font-semibold text-[var(--forest)]">Omset</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 ${isSuper ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-4`}>
           <div className="rounded-lg bg-[var(--cream)] p-3">
             <p className="text-xs text-[var(--walnut-soft)] mb-1">Hari Ini</p>
             <p className="text-xl font-bold font-mono text-[var(--forest)]">{formatRupiah(omsetHariIni)}</p>
@@ -146,10 +142,12 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-[var(--walnut-soft)] mb-1">7 Hari Terakhir</p>
             <p className="text-xl font-bold font-mono text-[var(--rust)]">{formatRupiah(omset7Hari)}</p>
           </div>
-          <div className="rounded-lg bg-[var(--cream)] p-3">
-            <p className="text-xs text-[var(--walnut-soft)] mb-1">Semua Waktu</p>
-            <p className="text-xl font-bold font-mono text-[var(--walnut)]">{formatRupiah(totalRevenue)}</p>
-          </div>
+          {isSuper && (
+            <div className="rounded-lg bg-[var(--cream)] p-3">
+              <p className="text-xs text-[var(--walnut-soft)] mb-1">Semua Waktu</p>
+              <p className="text-xl font-bold font-mono text-[var(--walnut)]">{formatRupiah(totalRevenue)}</p>
+            </div>
+          )}
         </div>
         <div>
           <p className="text-xs text-[var(--walnut-soft)] mb-2">Tren Omset 7 Hari Terakhir</p>
