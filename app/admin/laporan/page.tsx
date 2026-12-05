@@ -40,6 +40,7 @@ import BarChart from "@/components/laporan/BarChart";
 import DonutChart from "@/components/laporan/DonutChart";
 import HBarList from "@/components/laporan/HBarList";
 import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
+import RingkasanSingkat from "@/components/laporan/RingkasanSingkat";
 import {
   buatRingkasanBulanan,
   hitungCakupanHPP,
@@ -1024,6 +1025,20 @@ export default function LaporanPage() {
             Bulan ini
           </h2>
 
+          <RingkasanSingkat
+            periodeLabel={bulanLabel(currentMonthKey)}
+            omset={omsetBulanIni}
+            hpp={hppBulanIni}
+            biaya={totalExpensesBulanIni}
+            labaBersih={labaBersihBulanIni}
+            jumlahTransaksi={paidOrdersThisMonth.length}
+            modalBelumLengkap={
+              produkBelumDiisiBulanIni.length > 0 ||
+              (omsetBulanIni > 0 &&
+                hitungCakupanHPP(paidOrdersThisMonth, orderModalMap, menuModalMap) < 100)
+            }
+          />
+
           {renderKualitasData({
             badge: "Bulan ini",
             ordersList: paidOrdersThisMonth,
@@ -1218,6 +1233,20 @@ export default function LaporanPage() {
 
       {activeTab === "bulanan" && (
         <div className="space-y-5">
+          <RingkasanSingkat
+            periodeLabel={bulanLabel(selectedMonth)}
+            omset={omsetSelectedMonth}
+            hpp={hppSelectedMonth}
+            biaya={totalExpensesSelectedMonth}
+            labaBersih={labaBersihSelectedMonth}
+            jumlahTransaksi={ordersSelectedMonth.length}
+            modalBelumLengkap={
+              produkBelumDiisiSelectedMonth.length > 0 ||
+              (omsetSelectedMonth > 0 &&
+                hitungCakupanHPP(ordersSelectedMonth, orderModalMap, menuModalMap) < 100)
+            }
+          />
+
           <SectionCard
             title="Ekspor Laporan"
             subtitle={bulanLabel(selectedMonth)}
