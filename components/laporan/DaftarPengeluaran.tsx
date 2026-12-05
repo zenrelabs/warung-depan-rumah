@@ -10,6 +10,7 @@ type DaftarPengeluaranProps = {
   onUbah: (item: Expense) => void;
   onHapus: (item: Expense) => void;
   emptyText?: string;
+  dilipat?: boolean;
 };
 
 function labelPencatat(
@@ -27,12 +28,13 @@ export default function DaftarPengeluaran({
   onUbah,
   onHapus,
   emptyText = "Belum ada pengeluaran bulan ini.",
+  dilipat = false,
 }: DaftarPengeluaranProps) {
   if (items.length === 0) {
     return <p className="text-xs text-[var(--walnut-soft)]">{emptyText}</p>;
   }
 
-  return (
+  const daftar = (
     <ul className="divide-y divide-[var(--line)]">
       {items.map((e) => {
         const teksDicatat = e.created_at
@@ -87,5 +89,36 @@ export default function DaftarPengeluaran({
         );
       })}
     </ul>
+  );
+
+  if (!dilipat) {
+    return daftar;
+  }
+
+  const total = items.reduce((sum, e) => sum + e.nominal, 0);
+
+  return (
+    <details className="min-w-0 border-t border-[var(--line)] pt-2 [&[open]_.lipat-panah]:rotate-180">
+      <summary className="flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-2 font-sans tabular-nums text-sm font-semibold text-[var(--forest)] marker:content-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)]">
+        <span className="min-w-0 break-words">
+          {`Lihat daftar (${items.length} catatan, total ${formatRupiah(total)})`}
+        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="lipat-panah h-5 w-5 shrink-0 text-[var(--walnut-soft)] transition-transform duration-200 motion-reduce:transition-none"
+        >
+          <path
+            d="M5.5 7.75L10 12.25L14.5 7.75"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </summary>
+      <div className="pt-1">{daftar}</div>
+    </details>
   );
 }

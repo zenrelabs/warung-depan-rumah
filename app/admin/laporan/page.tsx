@@ -1373,6 +1373,7 @@ export default function LaporanPage() {
                 onUbah={openEditExpense}
                 onHapus={openDeleteExpense}
                 emptyText="Belum ada pengeluaran bulan ini."
+                dilipat
               />
             </div>
           </SectionCard>
