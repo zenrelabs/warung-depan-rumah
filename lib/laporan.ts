@@ -209,17 +209,21 @@ export function warnaMetodeBayar(label: string): string {
 export function warnaKategoriPengeluaran(label: string): string {
   switch (label.trim()) {
     case "Bahan Baku/Restock":
+    case "Sewa":
       return "var(--forest)";
     case "Utilitas":
       return "var(--blue)";
     case "Operasional":
+    case "Perbaikan dan Peralatan":
       return "var(--amber)";
     case "Marketing":
+    case "Bunga/Denda Utang":
       return "var(--rust)";
     case "SDM":
       return "var(--purple)";
     case "Gaji":
       return "var(--green-ok)";
+    case "Cicilan Pokok Utang":
     case "Lain-lain":
     default:
       return "var(--walnut-soft)";

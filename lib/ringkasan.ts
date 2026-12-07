@@ -1,3 +1,4 @@
+import { mengurangiUntung } from "@/lib/kategori";
 import {
   bulanLabel,
   bulanLabelSingkat,
@@ -45,6 +46,8 @@ export type RingkasanBulanan = {
   perJam: number[];
   metodeBayar: { label: string; jumlahTransaksi: number; total: number; persen: number }[];
   pengeluaranKategori: { label: string; jumlah: number; total: number; persen: number }[];
+  diLuarModal: number;
+  diLuarModalKategori: { kategori: string; total: number; jumlah: number }[];
   pengeluaranRinci: {
     tanggal: string;
     kategori: string;
@@ -109,12 +112,14 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     .filter((e) => toWita(e.tanggal).bulanKey === bulanKey)
     .slice()
     .sort((a, b) => toWita(a.tanggal).hariKey.localeCompare(toWita(b.tanggal).hariKey));
+  const expensesOperasional = expensesBulan.filter((e) => mengurangiUntung(e.kategori));
+  const expensesDiLuarModal = expensesBulan.filter((e) => !mengurangiUntung(e.kategori));
 
   const omset = ordersBulan.reduce((sum, o) => sum + o.total, 0);
   const hpp = hitungHPPDenganMap(ordersBulan, orderModalMap, menuModalMap);
   const labaKotor = omset - hpp;
   const marginKotor = omset > 0 ? (labaKotor / omset) * 100 : 0;
-  const biaya = expensesBulan.reduce((sum, e) => sum + e.nominal, 0);
+  const biaya = expensesOperasional.reduce((sum, e) => sum + e.nominal, 0);
   const labaBersih = labaKotor - biaya;
   const marginBersih = omset > 0 ? (labaBersih / omset) * 100 : 0;
   const jumlahTransaksi = ordersBulan.length;
@@ -146,16 +151,34 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
   }));
 
   const kategoriCountMap: Record<string, number> = {};
-  for (const e of expensesBulan) {
+  for (const e of expensesOperasional) {
     const label = e.kategori?.trim() || "Lain-lain";
     kategoriCountMap[label] = (kategoriCountMap[label] || 0) + 1;
   }
-  const pengeluaranKategori = pengeluaranPerKategori(expensesBulan).map((item) => ({
+  const pengeluaranKategori = pengeluaranPerKategori(expensesOperasional).map((item) => ({
     label: item.label,
     jumlah: kategoriCountMap[item.label] || 0,
     total: item.value,
     persen: biaya > 0 ? (item.value / biaya) * 100 : 0,
   }));
+
+  const diLuarModal = expensesDiLuarModal.reduce((sum, e) => sum + e.nominal, 0);
+  const diLuarModalMap: Record<string, { total: number; jumlah: number }> = {};
+  for (const e of expensesDiLuarModal) {
+    const kategori = e.kategori.trim();
+    if (!diLuarModalMap[kategori]) {
+      diLuarModalMap[kategori] = { total: 0, jumlah: 0 };
+    }
+    diLuarModalMap[kategori].total += e.nominal;
+    diLuarModalMap[kategori].jumlah += 1;
+  }
+  const diLuarModalKategori = Object.entries(diLuarModalMap)
+    .map(([kategori, val]) => ({
+      kategori,
+      total: val.total,
+      jumlah: val.jumlah,
+    }))
+    .sort((a, b) => b.total - a.total);
 
   const pengeluaranRinci = expensesBulan.map((e) => ({
     tanggal: e.tanggal,
@@ -185,7 +208,7 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     const prevOmset = prevOrders.reduce((s, o) => s + o.total, 0);
     const prevHpp = hitungHPPDenganMap(prevOrders, orderModalMap, menuModalMap);
     const prevBiaya = expenses
-      .filter((e) => toWita(e.tanggal).bulanKey === prevKey)
+      .filter((e) => toWita(e.tanggal).bulanKey === prevKey && mengurangiUntung(e.kategori))
       .reduce((s, e) => s + e.nominal, 0);
     const prevLabaBersih = prevOmset - prevHpp - prevBiaya;
     const persenOmset =
@@ -208,7 +231,7 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     const mOmset = mOrders.reduce((s, o) => s + o.total, 0);
     const mHpp = hitungHPPDenganMap(mOrders, orderModalMap, menuModalMap);
     const mBiaya = expenses
-      .filter((e) => toWita(e.tanggal).bulanKey === mk)
+      .filter((e) => toWita(e.tanggal).bulanKey === mk && mengurangiUntung(e.kategori))
       .reduce((s, e) => s + e.nominal, 0);
     return {
       bulanKey: mk,
@@ -259,6 +282,8 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     perJam,
     metodeBayar,
     pengeluaranKategori,
+    diLuarModal,
+    diLuarModalKategori,
     pengeluaranRinci,
     menuTerjual,
     bulanLalu,

@@ -53,19 +53,21 @@ import {
   hitungCakupanHPP,
   omsetPerHariDalamMinggu,
 } from "@/lib/ringkasan";
+import {
+  KATEGORI_PENGELUARAN,
+  LABEL_KELOMPOK,
+  mengurangiUntung,
+} from "@/lib/kategori";
 import type { AdminProfile, Order, Expense, MenuItem, MenuModalMap, OrderModalMap } from "@/lib/types";
 
 const LAPORAN_BULANAN_MULAI = "2026-09";
 const HARI_SINGKAT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-const KATEGORI_PENGELUARAN: { value: string; label: string }[] = [
-  { value: "Bahan Baku/Restock", label: "Bahan Baku/Restock" },
-  { value: "Utilitas", label: "Utilitas (listrik, air, internet)" },
-  { value: "Operasional", label: "Operasional" },
-  { value: "Marketing", label: "Marketing" },
-  { value: "SDM", label: "SDM" },
-  { value: "Gaji", label: "Gaji" },
-  { value: "Lain-lain", label: "Lain-lain" },
-];
+const KATEGORI_OPERASIONAL = KATEGORI_PENGELUARAN.filter(
+  (k) => k.kelompok === "operasional"
+);
+const KATEGORI_DI_LUAR_MODAL = KATEGORI_PENGELUARAN.filter(
+  (k) => k.kelompok === "di_luar_modal"
+);
 
 function formatRupiah(n: number) {
   const bulat = Math.round(Number.isFinite(n) ? n : 0);
@@ -308,9 +310,13 @@ export default function LaporanPage() {
     () => expenses.filter((e) => toWita(e.tanggal).bulanKey === currentMonthKey),
     [expenses, currentMonthKey]
   );
-  const totalExpensesBulanIni = useMemo(
-    () => expensesThisMonth.reduce((sum, e) => sum + e.nominal, 0),
+  const expensesOperasionalBulanIni = useMemo(
+    () => expensesThisMonth.filter((e) => mengurangiUntung(e.kategori)),
     [expensesThisMonth]
+  );
+  const totalExpensesBulanIni = useMemo(
+    () => expensesOperasionalBulanIni.reduce((sum, e) => sum + e.nominal, 0),
+    [expensesOperasionalBulanIni]
   );
   const labaBersihBulanIni = labaKotorBulanIni - totalExpensesBulanIni;
   const marginBersihBulanIni = omsetBulanIni > 0 ? (labaBersihBulanIni / omsetBulanIni) * 100 : 0;
@@ -323,8 +329,8 @@ export default function LaporanPage() {
     [paidOrdersThisMonth]
   );
   const pengeluaranKategoriBulanIni = useMemo(
-    () => pengeluaranPerKategori(expensesThisMonth),
-    [expensesThisMonth]
+    () => pengeluaranPerKategori(expensesOperasionalBulanIni),
+    [expensesOperasionalBulanIni]
   );
 
   // Data Tab Bulanan
@@ -357,9 +363,13 @@ export default function LaporanPage() {
     () => expenses.filter((e) => toWita(e.tanggal).bulanKey === selectedMonth),
     [expenses, selectedMonth]
   );
-  const totalExpensesSelectedMonth = useMemo(
-    () => expensesSelectedMonth.reduce((sum, e) => sum + e.nominal, 0),
+  const expensesOperasionalSelectedMonth = useMemo(
+    () => expensesSelectedMonth.filter((e) => mengurangiUntung(e.kategori)),
     [expensesSelectedMonth]
+  );
+  const totalExpensesSelectedMonth = useMemo(
+    () => expensesOperasionalSelectedMonth.reduce((sum, e) => sum + e.nominal, 0),
+    [expensesOperasionalSelectedMonth]
   );
   const labaBersihSelectedMonth = labaKotorSelectedMonth - totalExpensesSelectedMonth;
   const marginBersihSelectedMonth =
@@ -414,8 +424,8 @@ export default function LaporanPage() {
     [ordersSelectedMonth]
   );
   const pengeluaranKategoriSelectedMonth = useMemo(
-    () => pengeluaranPerKategori(expensesSelectedMonth),
-    [expensesSelectedMonth]
+    () => pengeluaranPerKategori(expensesOperasionalSelectedMonth),
+    [expensesOperasionalSelectedMonth]
   );
 
   const jumlahHariBerjalan = useMemo(() => {
@@ -436,7 +446,7 @@ export default function LaporanPage() {
       const omset = monthOrders.reduce((s, o) => s + o.total, 0);
       const hpp = hitungHPP(monthOrders);
       const exp = expenses
-        .filter((e) => toWita(e.tanggal).bulanKey === mk)
+        .filter((e) => toWita(e.tanggal).bulanKey === mk && mengurangiUntung(e.kategori))
         .reduce((s, e) => s + e.nominal, 0);
       const labaBersih = omset - hpp - exp;
       return {
@@ -809,9 +819,6 @@ export default function LaporanPage() {
       orderModalMap,
       menuModalMap
     );
-    const restockTotal =
-      params.pengeluaranKategori.find((k) => k.label === "Bahan Baku/Restock")
-        ?.total ?? 0;
 
     const pesan: string[] = [];
     if (params.omset > 0 && cakupan < 100) {
@@ -822,12 +829,7 @@ export default function LaporanPage() {
     }
     if (params.ordersList.length > 0 && params.biaya === 0) {
       pesan.push(
-        "Belum ada pengeluaran tercatat; laba bersih belum memperhitungkan biaya operasional."
-      );
-    }
-    if (restockTotal > 0 && params.hpp > 0) {
-      pesan.push(
-        "Pengeluaran Bahan Baku/Restock dan HPP dapat menghitung bahan yang sama dua kali. Pilih satu cara pencatatan agar laba tidak terlalu kecil."
+        "Belum ada biaya operasional tercatat; untung bersih belum memperhitungkan biaya seperti listrik, gaji, atau sewa."
       );
     }
 
@@ -1323,13 +1325,20 @@ export default function LaporanPage() {
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--white)] px-3 py-2.5 text-base md:text-sm"
                 >
                   <option value="">Pilih kategori</option>
-                  <option value="Bahan Baku/Restock">Bahan Baku/Restock</option>
-                  <option value="Utilitas">Utilitas (listrik, air, internet)</option>
-                  <option value="Operasional">Operasional</option>
-                  <option value="Marketing">Marketing</option>
-                  <option value="SDM">SDM</option>
-                  <option value="Gaji">Gaji</option>
-                  <option value="Lain-lain">Lain-lain</option>
+                  <optgroup label={LABEL_KELOMPOK.operasional}>
+                    {KATEGORI_OPERASIONAL.map((k) => (
+                      <option key={k.value} value={k.value}>
+                        {k.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label={LABEL_KELOMPOK.di_luar_modal}>
+                    {KATEGORI_DI_LUAR_MODAL.map((k) => (
+                      <option key={k.value} value={k.value}>
+                        {k.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
                 <input
                   type="number"
@@ -1772,11 +1781,20 @@ export default function LaporanPage() {
                       {editingExpense.kategori}
                     </option>
                   )}
-                {KATEGORI_PENGELUARAN.map((k) => (
-                  <option key={k.value} value={k.value}>
-                    {k.label}
-                  </option>
-                ))}
+                <optgroup label={LABEL_KELOMPOK.operasional}>
+                  {KATEGORI_OPERASIONAL.map((k) => (
+                    <option key={k.value} value={k.value}>
+                      {k.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={LABEL_KELOMPOK.di_luar_modal}>
+                  {KATEGORI_DI_LUAR_MODAL.map((k) => (
+                    <option key={k.value} value={k.value}>
+                      {k.label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
