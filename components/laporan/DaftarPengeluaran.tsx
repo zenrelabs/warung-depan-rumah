@@ -1,6 +1,7 @@
 "use client";
 
 import { formatRupiah } from "@/lib/ekspor/kesimpulan";
+import { kelompokKategori } from "@/lib/kategori";
 import { formatTanggalJamWita, formatTanggalWita, toWita } from "@/lib/laporan";
 import type { Expense } from "@/lib/types";
 
@@ -53,6 +54,11 @@ export default function DaftarPengeluaran({
             <div className="flex justify-between items-baseline gap-3 text-sm">
               <span className="min-w-0 break-words font-medium text-[var(--walnut)]">
                 {e.kategori}
+                {kelompokKategori(e.kategori) === "di_luar_modal" && (
+                  <span className="ml-1.5 inline-flex items-center rounded-full bg-[var(--cream-alt)] text-[var(--walnut-soft)] px-2 py-0.5 text-[0.6875rem] font-semibold align-middle">
+                    Di luar modal
+                  </span>
+                )}
                 {e.keterangan ? ` - ${e.keterangan}` : ""}
               </span>
               <span className="text-[var(--red)] font-sans tabular-nums shrink-0 whitespace-nowrap">
@@ -95,13 +101,11 @@ export default function DaftarPengeluaran({
     return daftar;
   }
 
-  const total = items.reduce((sum, e) => sum + e.nominal, 0);
-
   return (
     <details className="min-w-0 border-t border-[var(--line)] pt-2 [&[open]_.lipat-panah]:rotate-180">
       <summary className="flex min-h-[2.75rem] cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-2 font-sans tabular-nums text-sm font-semibold text-[var(--forest)] marker:content-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)]">
         <span className="min-w-0 break-words">
-          {`Lihat daftar (${items.length} catatan, total ${formatRupiah(total)})`}
+          {`Lihat semua catatan (${items.length} catatan)`}
         </span>
         <svg
           aria-hidden="true"

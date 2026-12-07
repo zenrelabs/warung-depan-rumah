@@ -47,6 +47,7 @@ import LaporanPerTanggal from "@/components/laporan/LaporanPerTanggal";
 import RingkasanSingkat from "@/components/laporan/RingkasanSingkat";
 import LipatanRincian from "@/components/laporan/LipatanRincian";
 import DaftarPengeluaran from "@/components/laporan/DaftarPengeluaran";
+import DiLuarModal from "@/components/laporan/DiLuarModal";
 import JamRamai from "@/components/laporan/JamRamai";
 import {
   buatRingkasanBulanan,
@@ -1188,6 +1189,7 @@ export default function LaporanPage() {
             biaya={totalExpensesBulanIni}
             labaBersih={labaBersihBulanIni}
             jumlahTransaksi={paidOrdersThisMonth.length}
+            diLuarModal={ringkasanBulanIni.diLuarModal}
             modalBelumLengkap={
               produkBelumDiisiBulanIni.length > 0 ||
               (omsetBulanIni > 0 &&
@@ -1289,8 +1291,8 @@ export default function LaporanPage() {
           </LipatanRincian>
 
           <SectionCard
-            title="Pengeluaran Bulan Ini"
-            subtitle={`${expensesThisMonth.length} item${refreshing ? " · memuat ulang..." : ""}`}
+            title="Biaya Operasional Bulan Ini"
+            subtitle={`${expensesOperasionalBulanIni.length} item biaya operasional${refreshing ? " - memuat ulang..." : ""}`}
             badge="Bulan ini"
             action={
               <button
@@ -1376,6 +1378,19 @@ export default function LaporanPage() {
               />
             </div>
           </SectionCard>
+
+          {ringkasanBulanIni.diLuarModal > 0 && (
+            <SectionCard
+              title="Di luar modal bulan ini"
+              subtitle={bulanLabel(currentMonthKey)}
+              badge="Bulan ini"
+            >
+              <DiLuarModal
+                total={ringkasanBulanIni.diLuarModal}
+                items={ringkasanBulanIni.diLuarModalKategori}
+              />
+            </SectionCard>
+          )}
         </div>
       )}
 
@@ -1388,6 +1403,7 @@ export default function LaporanPage() {
             biaya={totalExpensesSelectedMonth}
             labaBersih={labaBersihSelectedMonth}
             jumlahTransaksi={ordersSelectedMonth.length}
+            diLuarModal={ringkasanSelectedMonth.diLuarModal}
             modalBelumLengkap={
               produkBelumDiisiSelectedMonth.length > 0 ||
               (omsetSelectedMonth > 0 &&
@@ -1642,7 +1658,7 @@ export default function LaporanPage() {
             </SectionCard>
 
             <SectionCard
-              title="Pengeluaran per Kategori"
+              title="Biaya Operasional per Kategori"
               subtitle={bulanLabel(selectedMonth)}
               badge="Bulan terpilih"
             >
@@ -1699,6 +1715,19 @@ export default function LaporanPage() {
               <JamRamai counts={hourlySelectedMonth} />
             </SectionCard>
           </div>
+
+          {ringkasanSelectedMonth.diLuarModal > 0 && (
+            <SectionCard
+              title="Di luar modal"
+              subtitle={bulanLabel(selectedMonth)}
+              badge="Bulan terpilih"
+            >
+              <DiLuarModal
+                total={ringkasanSelectedMonth.diLuarModal}
+                items={ringkasanSelectedMonth.diLuarModalKategori}
+              />
+            </SectionCard>
+          )}
 
           <SectionCard
             title="Rincian Pengeluaran"

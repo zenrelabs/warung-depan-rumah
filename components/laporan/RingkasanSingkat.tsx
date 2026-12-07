@@ -11,6 +11,7 @@ type RingkasanSingkatProps = {
   labaBersih: number;
   jumlahTransaksi: number;
   modalBelumLengkap: boolean;
+  diLuarModal?: number;
 };
 
 export default function RingkasanSingkat({
@@ -21,6 +22,7 @@ export default function RingkasanSingkat({
   labaBersih,
   jumlahTransaksi,
   modalBelumLengkap,
+  diLuarModal,
 }: RingkasanSingkatProps) {
   const isKosong = jumlahTransaksi === 0 && biaya === 0;
 
@@ -123,6 +125,12 @@ export default function RingkasanSingkat({
               {formatRupiah(labaBersih)}
             </span>
           </div>
+
+          {diLuarModal !== undefined && diLuarModal > 0 && (
+            <p className="font-sans tabular-nums text-xs text-[var(--walnut-soft)] min-w-0 break-words">
+              {`Di luar modal bulan ini: ${formatRupiah(diLuarModal)} (belanja bahan dan cicilan pokok utang). Tidak mengurangi untung karena modal barang sudah mencakup bahan.`}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <span

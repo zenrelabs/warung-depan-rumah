@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { kelompokKategori } from "@/lib/kategori";
 import { hariIniWita, warnaMetodeBayar } from "@/lib/laporan";
 import { buatRingkasanHarian, geserHariKey } from "@/lib/ringkasan";
 import SectionCard from "@/components/laporan/SectionCard";
@@ -269,6 +270,9 @@ export default function LaporanPerTanggal({
               <li key={idx} className="flex justify-between gap-3 py-1.5 text-xs sm:text-sm">
                 <span className="min-w-0 break-words text-[var(--walnut)]">
                   {item.kategori}
+                  {kelompokKategori(item.kategori) === "di_luar_modal"
+                    ? " (di luar modal)"
+                    : ""}
                   {item.keterangan ? ` — ${item.keterangan}` : ""}
                 </span>
                 <span className="font-sans tabular-nums text-[var(--red)] shrink-0 whitespace-nowrap">
