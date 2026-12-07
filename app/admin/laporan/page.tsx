@@ -1210,7 +1210,7 @@ export default function LaporanPage() {
           {produkBelumDiisiBulanIni.length > 0 && (
             <div className="rounded-2xl border border-[var(--amber)] bg-[var(--amber-tint)] p-4 text-sm text-[var(--walnut)]">
               ⚠️ Harga modal belum diisi untuk: <b>{produkBelumDiisiBulanIni.join(", ")}</b>. Laba
-              kotor & bersih bulan ini masih di bawah angka sebenarnya sampai modal produk ini diisi
+              kotor & bersih bulan ini bisa lebih tinggi dari angka sebenarnya sampai modal produk ini diisi
               di halaman Kelola Menu.
             </div>
           )}
@@ -1437,7 +1437,7 @@ export default function LaporanPage() {
           {produkBelumDiisiSelectedMonth.length > 0 && (
             <div className="rounded-2xl border border-[var(--amber)] bg-[var(--amber-tint)] p-4 text-sm text-[var(--walnut)]">
               ⚠️ Harga modal belum diisi untuk: <b>{produkBelumDiisiSelectedMonth.join(", ")}</b>. Laba
-              kotor & bersih bulan ini masih di bawah angka sebenarnya.
+              kotor & bersih bulan ini bisa lebih tinggi dari angka sebenarnya.
             </div>
           )}
 

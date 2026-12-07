@@ -437,7 +437,7 @@ export function buatSvgLaporanBulanan(opsi: BuatSvgLaporanOpsi): string {
   <rect x="388" y="480" width="304" height="140" rx="14" fill="${palet.putih}" stroke="${palet.garis}" stroke-width="1.5" />
   <text x="412" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">MODAL BARANG</text>
   <text x="412" y="556" font-size="${ukuranAngkaKartu(hppTeks)}" font-weight="bold" fill="${palet.aksenGelap}">${escapeXml(hppTeks)}</text>
-  <text x="412" y="596" font-size="15" fill="${palet.teksLembut}">HPP barang terjual</text>
+  <text x="412" y="596" font-size="15" fill="${palet.teksLembut}">Modal barang terjual</text>
 
   <rect x="712" y="480" width="304" height="140" rx="14" fill="${palet.putih}" stroke="${palet.garis}" stroke-width="1.5" />
   <text x="736" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">BIAYA OPERASIONAL</text>

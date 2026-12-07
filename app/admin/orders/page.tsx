@@ -621,18 +621,28 @@ export default function AdminOrdersPage() {
                 </span>
               </div>
 
-              {detailOrder.bukti_bayar && (
-                <div>
-                  <a
-                    href={detailOrder.bukti_bayar}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center min-h-[40px] text-sm text-[var(--rust)] underline font-semibold"
-                  >
-                    Lihat bukti pembayaran
-                  </a>
-                </div>
-              )}
+              {detailOrder.bukti_bayar && (() => {
+                const buktiUrl = detailOrder.bukti_bayar.trim();
+                const isHttpUrl = /^https?:\/\//i.test(buktiUrl);
+                return (
+                  <div>
+                    {isHttpUrl ? (
+                      <a
+                        href={buktiUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center min-h-[40px] text-sm text-[var(--rust)] underline font-semibold"
+                      >
+                        Lihat bukti pembayaran
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center min-h-[40px] text-sm text-[var(--rust)] font-semibold break-all">
+                        {detailOrder.bukti_bayar}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div>
                 <div className="text-xs font-bold text-[var(--walnut-soft)] mb-1.5">
