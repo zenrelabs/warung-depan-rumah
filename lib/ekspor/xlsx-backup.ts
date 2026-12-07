@@ -1,3 +1,4 @@
+import { kelompokKategori } from "@/lib/kategori";
 import { formatJamMenitWita, hariIniWita } from "@/lib/laporan";
 import {
   buatRekapBulanan,
@@ -174,7 +175,7 @@ export async function buatXlsxBackupLengkap(
   const teksKesimpulanRekap = `${kesimpulanBerjalan.kalimat}${kalimatTambahan}`;
   const warnaKesimpulan = warnaStatusExcel(kesimpulanBerjalan.status, palet);
   const rowKesimpulanRekap = wsRekap.addRow([""]);
-  wsRekap.mergeCells(rowKesimpulanRekap.number, 1, rowKesimpulanRekap.number, 10);
+  wsRekap.mergeCells(rowKesimpulanRekap.number, 1, rowKesimpulanRekap.number, 11);
   const cellKesimpulanRekap = rowKesimpulanRekap.getCell(1);
   cellKesimpulanRekap.value = {
     richText: [
@@ -198,7 +199,7 @@ export async function buatXlsxBackupLengkap(
     ],
   };
   cellKesimpulanRekap.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-  for (let c = 1; c <= 10; c++) {
+  for (let c = 1; c <= 11; c++) {
     const cell = rowKesimpulanRekap.getCell(c);
     cell.fill = {
       type: "pattern",
@@ -223,8 +224,9 @@ export async function buatXlsxBackupLengkap(
     "Margin Bersih",
     "Perubahan Omset vs Bulan Lalu",
     "Status",
+    "Di Luar Modal (info)",
   ]);
-  gayaBarisHeader(hdrRekap, 10, palet);
+  gayaBarisHeader(hdrRekap, 11, palet);
   const headerRekapRowNum = hdrRekap.number;
   const startDataRow = headerRekapRowNum + 1;
 
@@ -232,6 +234,7 @@ export async function buatXlsxBackupLengkap(
   let totOmset = 0;
   let totHpp = 0;
   let totBiaya = 0;
+  let totDiLuarModal = 0;
 
   rekap.forEach((item, idx) => {
     const isBerjalan = item.bulanKey === bulanBerjalanKey;
@@ -249,9 +252,10 @@ export async function buatXlsxBackupLengkap(
       { formula: `IF(C${rowNum}>0,G${rowNum}/C${rowNum},0)`, result: marginFraksi },
       item.persenOmsetDariBulanLalu !== null ? item.persenOmsetDariBulanLalu / 100 : "-",
       item.status,
+      item.diLuarModal,
     ]);
 
-    gayaBarisData(row, 10, palet, idx % 2 === 1, isBerjalan ? palet.tint : undefined);
+    gayaBarisData(row, 11, palet, idx % 2 === 1, isBerjalan ? palet.tint : undefined);
     if (isBerjalan) {
       row.getCell(1).font = {
         name: "Calibri",
@@ -299,11 +303,14 @@ export async function buatXlsxBackupLengkap(
       color: { argb: hexKeArgb(stWarna.teks) },
     };
     row.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell(11).numFmt = FORMAT_RUPIAH;
+    row.getCell(11).alignment = { vertical: "middle", horizontal: "right" };
 
     totTrx += item.jumlahTransaksi;
     totOmset += item.omset;
     totHpp += item.hpp;
     totBiaya += item.biaya;
+    totDiLuarModal += item.diLuarModal;
   });
 
   const endDataRow = startDataRow + rekap.length - 1;
@@ -325,8 +332,9 @@ export async function buatXlsxBackupLengkap(
     { formula: `IF(C${totRowNum}>0,G${totRowNum}/C${totRowNum},0)`, result: totMargin },
     "-",
     totStatus,
+    { formula: `SUM(K${startDataRow}:K${endDataRow})`, result: totDiLuarModal },
   ]);
-  gayaBarisTotal(rowTotal, 10, palet);
+  gayaBarisTotal(rowTotal, 11, palet);
   rowTotal.getCell(2).numFmt = FORMAT_ANGKA;
   rowTotal.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
   for (const c of [3, 4, 5, 6, 7]) {
@@ -349,6 +357,8 @@ export async function buatXlsxBackupLengkap(
     color: { argb: hexKeArgb(totStWarna.teks) },
   };
   rowTotal.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+  rowTotal.getCell(11).numFmt = FORMAT_RUPIAH;
+  rowTotal.getCell(11).alignment = { vertical: "middle", horizontal: "right" };
 
   // Baris Rata-rata per bulan lengkap
   const completeEndRow = startDataRow + bulanLengkap.length - 1;
@@ -359,6 +369,7 @@ export async function buatXlsxBackupLengkap(
     const avgHpp = bulanLengkap.reduce((s, x) => s + x.hpp, 0) / cnt;
     const avgLabaKotor = avgOmset - avgHpp;
     const avgBiaya = bulanLengkap.reduce((s, x) => s + x.biaya, 0) / cnt;
+    const avgDiLuarModal = bulanLengkap.reduce((s, x) => s + x.diLuarModal, 0) / cnt;
     const avgLabaBersih = avgLabaKotor - avgBiaya;
     const avgMargin = avgOmset > 0 ? avgLabaBersih / avgOmset : 0;
     const avgStatus: StatusKeuangan =
@@ -376,8 +387,9 @@ export async function buatXlsxBackupLengkap(
       { formula: `IF(C${avgRowNum}>0,G${avgRowNum}/C${avgRowNum},0)`, result: avgMargin },
       "-",
       avgStatus,
+      { formula: `AVERAGE(K${startDataRow}:K${completeEndRow})`, result: avgDiLuarModal },
     ]);
-    gayaBarisData(rowAvg, 10, palet, false);
+    gayaBarisData(rowAvg, 11, palet, false);
     rowAvg.getCell(1).font = {
       name: "Calibri",
       size: 10.5,
@@ -406,6 +418,8 @@ export async function buatXlsxBackupLengkap(
       color: { argb: hexKeArgb(avgStWarna.teks) },
     };
     rowAvg.getCell(10).alignment = { vertical: "middle", horizontal: "center" };
+    rowAvg.getCell(11).numFmt = FORMAT_RUPIAH;
+    rowAvg.getCell(11).alignment = { vertical: "middle", horizontal: "right" };
   } else {
     const rowAvg = wsRekap.addRow([
       "Rata-rata per bulan lengkap",
@@ -418,15 +432,16 @@ export async function buatXlsxBackupLengkap(
       "-",
       "-",
       "-",
+      "-",
     ]);
-    gayaBarisData(rowAvg, 10, palet, false);
+    gayaBarisData(rowAvg, 11, palet, false);
     rowAvg.getCell(1).font = {
       name: "Calibri",
       size: 10.5,
       bold: true,
       color: { argb: hexKeArgb(palet.teks) },
     };
-    for (let c = 2; c <= 10; c++) {
+    for (let c = 2; c <= 11; c++) {
       rowAvg.getCell(c).alignment = { vertical: "middle", horizontal: "center" };
     }
   }
@@ -474,12 +489,12 @@ export async function buatXlsxBackupLengkap(
   ];
 
   barisSorotan.forEach((s, idx) => {
-    const cells: (string | number)[] = Array(10).fill("");
+    const cells: (string | number)[] = Array(11).fill("");
     cells[0] = s.judul;
     cells[1] = s.labelBulan;
     cells[s.colNilai - 1] = s.nilai !== null ? s.nilai : "-";
     const row = wsRekap.addRow(cells);
-    gayaBarisData(row, 10, palet, idx % 2 === 1);
+    gayaBarisData(row, 11, palet, idx % 2 === 1);
     row.getCell(1).font = {
       name: "Calibri",
       size: 10.5,
@@ -513,8 +528,9 @@ export async function buatXlsxBackupLengkap(
     8: 15,
     9: 24,
     10: 12,
+    11: 20,
   });
-  aturCetakA4(wsRekap, "landscape", headerRekapRowNum, 10, true, false);
+  aturCetakA4(wsRekap, "landscape", headerRekapRowNum, 11, true, false);
 
   // 2. Lembar Info
   const wsInfo = wb.addWorksheet("Info");
@@ -732,27 +748,38 @@ export async function buatXlsxBackupLengkap(
 
   // 5. Lembar Pengeluaran
   const wsExp = wb.addWorksheet("Pengeluaran");
-  const hdrExp = wsExp.addRow(["Id", "Tanggal", "Kategori", "Keterangan", "Nominal"]);
-  gayaBarisHeader(hdrExp, 5, palet);
+  const hdrExp = wsExp.addRow([
+    "Id",
+    "Tanggal",
+    "Kategori",
+    "Keterangan",
+    "Nominal",
+    "Kelompok",
+  ]);
+  gayaBarisHeader(hdrExp, 6, palet);
 
   data.expenses.forEach((e, idx) => {
     const tgl = tanggalExcelWita(e.tanggal, false);
+    const labelKelompok =
+      kelompokKategori(e.kategori) === "di_luar_modal" ? "Di luar modal" : "Operasional";
     const row = wsExp.addRow([
       e.id,
       tgl ?? e.tanggal,
       e.kategori,
       e.keterangan ?? "",
       e.nominal,
+      labelKelompok,
     ]);
-    gayaBarisData(row, 5, palet, idx % 2 === 1);
+    gayaBarisData(row, 6, palet, idx % 2 === 1);
     row.getCell(1).numFmt = FORMAT_ANGKA;
     if (tgl) row.getCell(2).numFmt = FORMAT_TANGGAL;
     row.getCell(5).numFmt = FORMAT_RUPIAH;
     row.getCell(5).alignment = { vertical: "middle", horizontal: "right" };
+    row.getCell(6).alignment = { vertical: "middle", horizontal: "center" };
   });
 
-  aturLebarKolom(wsExp, { 2: 14, 3: 22, 4: 30, 5: 16 });
-  aturCetakA4(wsExp, "portrait", 1, 5, true, true);
+  aturLebarKolom(wsExp, { 2: 14, 3: 22, 4: 30, 5: 16, 6: 16 });
+  aturCetakA4(wsExp, "landscape", 1, 6, true, true);
 
   // 6. Lembar Gaji
   const wsGaji = wb.addWorksheet("Gaji");

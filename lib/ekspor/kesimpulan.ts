@@ -6,6 +6,7 @@ export type KesimpulanBulanan = {
   status: StatusKeuangan;
   kalimat: string;
   catatan: string | null;
+  kalimatDiLuarModal: string | null;
 };
 
 const BULAN_INDO = [
@@ -69,16 +70,21 @@ export function buatKesimpulan(
   }
   if (r.jumlahTransaksi > 0 && r.biaya === 0) {
     catatanBagian.push(
-      "Belum ada pengeluaran tercatat; laba bersih belum memperhitungkan biaya operasional (termasuk gaji)."
+      "Belum ada biaya operasional tercatat; laba bersih belum memperhitungkan biaya seperti listrik, gaji, atau sewa."
     );
   }
   const catatan = catatanBagian.length > 0 ? catatanBagian.join(" ") : null;
+  const kalimatDiLuarModal =
+    r.diLuarModal > 0
+      ? `Di luar modal bulan ini: ${formatRupiah(r.diLuarModal)} (belanja bahan dan cicilan pokok utang). Tidak mengurangi untung karena modal barang sudah mencakup bahan.`
+      : null;
 
   if (r.jumlahTransaksi === 0) {
     return {
       status: "IMPAS",
       kalimat: `Belum ada transaksi tercatat pada ${labelBersih}.`,
       catatan,
+      kalimatDiLuarModal,
     };
   }
 
@@ -136,6 +142,7 @@ export function buatKesimpulan(
     status,
     kalimat: bersihkanTeks(bagian.join(" ")),
     catatan,
+    kalimatDiLuarModal,
   };
 }
 

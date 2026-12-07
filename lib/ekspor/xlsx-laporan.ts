@@ -194,6 +194,60 @@ export async function buatXlsxLaporanBulanan(
     }
   });
 
+  if (r.diLuarModal > 0) {
+    wsRingkasan.addRow([]);
+    const rowDiLuar = wsRingkasan.addRow([
+      "Di Luar Modal (tidak mengurangi untung)",
+      r.diLuarModal,
+      "",
+    ]);
+    gayaBarisData(rowDiLuar, 3, palet, false, palet.zebra);
+    rowDiLuar.getCell(1).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.teks) },
+    };
+    rowDiLuar.getCell(2).numFmt = FORMAT_RUPIAH;
+    rowDiLuar.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+    rowDiLuar.getCell(2).font = {
+      name: "Calibri",
+      size: 10.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.teks) },
+    };
+
+    if (kesimpulan.kalimatDiLuarModal) {
+      const rowCatatanDiLuar = wsRingkasan.addRow([kesimpulan.kalimatDiLuarModal]);
+      wsRingkasan.mergeCells(rowCatatanDiLuar.number, 1, rowCatatanDiLuar.number, 3);
+      rowCatatanDiLuar.getCell(1).alignment = {
+        vertical: "middle",
+        horizontal: "left",
+        wrapText: true,
+      };
+      for (let c = 1; c <= 3; c++) {
+        const cell = rowCatatanDiLuar.getCell(c);
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: hexKeArgb(palet.peringatanLatar) },
+        };
+        cell.font = {
+          name: "Calibri",
+          size: 10,
+          bold: true,
+          color: { argb: hexKeArgb(palet.peringatanTeks) },
+        };
+        cell.border = borderTipis(palet);
+      }
+      const perkiraanBarisDiLuar = Math.max(
+        2,
+        Math.ceil(kesimpulan.kalimatDiLuarModal.length / 72)
+      );
+      rowCatatanDiLuar.height = perkiraanBarisDiLuar * 15 + 8;
+    }
+  }
+
   wsRingkasan.addRow([]);
   const subStat = wsRingkasan.addRow(["Statistik"]);
   subStat.getCell(1).font = {
@@ -281,7 +335,7 @@ export async function buatXlsxLaporanBulanan(
     };
   }
 
-  aturLebarKolom(wsRingkasan, { 1: 32, 2: 22, 3: 20 });
+  aturLebarKolom(wsRingkasan, { 1: 40, 2: 22, 3: 20 });
   aturCetakA4(wsRingkasan, "portrait");
 
   // 2. Lembar Harian
@@ -389,6 +443,14 @@ export async function buatXlsxLaporanBulanan(
 
   // 5. Lembar Pengeluaran
   const wsExp = wb.addWorksheet("Pengeluaran");
+  const subOp = wsExp.addRow(["Biaya Operasional per Kategori"]);
+  wsExp.mergeCells(subOp.number, 1, subOp.number, 4);
+  subOp.getCell(1).font = {
+    name: "Calibri",
+    size: 11.5,
+    bold: true,
+    color: { argb: hexKeArgb(palet.aksenGelap) },
+  };
   const hdrKat = wsExp.addRow(["Kategori", "Jumlah Item", "Total", "Persen"]);
   gayaBarisHeader(hdrKat, 4, palet);
   let totalItemExp = 0;
@@ -416,27 +478,145 @@ export async function buatXlsxLaporanBulanan(
   totKat.getCell(4).numFmt = FORMAT_PERSEN;
   totKat.getCell(4).alignment = { vertical: "middle", horizontal: "right" };
 
+  if (r.diLuarModalKategori.length > 0) {
+    wsExp.addRow([]);
+    const subDiLuar = wsExp.addRow(["Di Luar Modal per Kategori"]);
+    wsExp.mergeCells(subDiLuar.number, 1, subDiLuar.number, 3);
+    subDiLuar.getCell(1).font = {
+      name: "Calibri",
+      size: 11.5,
+      bold: true,
+      color: { argb: hexKeArgb(palet.aksenGelap) },
+    };
+    const hdrDiLuar = wsExp.addRow(["Kategori", "Jumlah Catatan", "Total"]);
+    gayaBarisHeader(hdrDiLuar, 3, palet);
+    let totalItemDiLuar = 0;
+    let totalDiLuar = 0;
+
+    r.diLuarModalKategori.forEach((k, idx) => {
+      const row = wsExp.addRow([k.kategori, k.jumlah, k.total]);
+      gayaBarisData(row, 3, palet, idx % 2 === 1);
+      row.getCell(2).numFmt = FORMAT_ANGKA;
+      row.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+      row.getCell(3).numFmt = FORMAT_RUPIAH;
+      row.getCell(3).alignment = { vertical: "middle", horizontal: "right" };
+      totalItemDiLuar += k.jumlah;
+      totalDiLuar += k.total;
+    });
+
+    const totDiLuar = wsExp.addRow(["Total", totalItemDiLuar, totalDiLuar]);
+    gayaBarisTotal(totDiLuar, 3, palet);
+    totDiLuar.getCell(2).numFmt = FORMAT_ANGKA;
+    totDiLuar.getCell(2).alignment = { vertical: "middle", horizontal: "right" };
+    totDiLuar.getCell(3).numFmt = FORMAT_RUPIAH;
+    totDiLuar.getCell(3).alignment = { vertical: "middle", horizontal: "right" };
+  }
+
   wsExp.addRow([]);
-  const hdrRinci = wsExp.addRow(["Tanggal", "Kategori", "Keterangan", "Nominal"]);
-  gayaBarisHeader(hdrRinci, 4, palet);
+  const subRinci = wsExp.addRow(["Rincian Pengeluaran"]);
+  wsExp.mergeCells(subRinci.number, 1, subRinci.number, 5);
+  subRinci.getCell(1).font = {
+    name: "Calibri",
+    size: 11.5,
+    bold: true,
+    color: { argb: hexKeArgb(palet.aksenGelap) },
+  };
+  const hdrRinci = wsExp.addRow(["Tanggal", "Kategori", "Keterangan", "Kelompok", "Nominal"]);
+  gayaBarisHeader(hdrRinci, 5, palet);
   const headerRinciRowNum = hdrRinci.number;
+  const startRinciRow = headerRinciRowNum + 1;
+
+  let totalRinciOperasional = 0;
+  let totalRinciDiLuarModal = 0;
 
   r.pengeluaranRinci.forEach((e, idx) => {
     const tgl = tanggalExcelWita(e.tanggal, false);
-    const row = wsExp.addRow([tgl ?? e.tanggal, e.kategori, e.keterangan || "-", e.nominal]);
-    gayaBarisData(row, 4, palet, idx % 2 === 1);
+    const labelKelompok = e.kelompok === "di_luar_modal" ? "Di luar modal" : "Operasional";
+    const row = wsExp.addRow([
+      tgl ?? e.tanggal,
+      e.kategori,
+      e.keterangan || "-",
+      labelKelompok,
+      e.nominal,
+    ]);
+    gayaBarisData(row, 5, palet, idx % 2 === 1);
     if (tgl) row.getCell(1).numFmt = FORMAT_TANGGAL;
-    row.getCell(4).numFmt = FORMAT_RUPIAH;
-    row.getCell(4).alignment = { vertical: "middle", horizontal: "right" };
+    row.getCell(4).alignment = { vertical: "middle", horizontal: "center" };
+    row.getCell(5).numFmt = FORMAT_RUPIAH;
+    row.getCell(5).alignment = { vertical: "middle", horizontal: "right" };
+    if (e.kelompok === "di_luar_modal") {
+      totalRinciDiLuarModal += e.nominal;
+    } else {
+      totalRinciOperasional += e.nominal;
+    }
   });
 
-  const totRinci = wsExp.addRow(["Total", "", "", totalExp]);
-  gayaBarisTotal(totRinci, 4, palet);
-  totRinci.getCell(4).numFmt = FORMAT_RUPIAH;
-  totRinci.getCell(4).alignment = { vertical: "middle", horizontal: "right" };
+  const totalRinciSemua = totalRinciOperasional + totalRinciDiLuarModal;
+  const adaRinci = r.pengeluaranRinci.length > 0;
+  const endRinciRow = startRinciRow + r.pengeluaranRinci.length - 1;
 
-  aturLebarKolom(wsExp, { 1: 18, 2: 22, 3: 30, 4: 18 });
-  aturCetakA4(wsExp, "portrait", headerRinciRowNum, 4, false, true);
+  const barisTotalRinci: {
+    label: string;
+    nilai: number | { formula: string; result: number };
+    utama?: boolean;
+  }[] = [
+    {
+      label: "Total Biaya Operasional",
+      nilai: adaRinci
+        ? {
+            formula: `SUMIF(D${startRinciRow}:D${endRinciRow},"Operasional",E${startRinciRow}:E${endRinciRow})`,
+            result: totalRinciOperasional,
+          }
+        : 0,
+    },
+    {
+      label: "Total Di Luar Modal",
+      nilai: adaRinci
+        ? {
+            formula: `SUMIF(D${startRinciRow}:D${endRinciRow},"Di luar modal",E${startRinciRow}:E${endRinciRow})`,
+            result: totalRinciDiLuarModal,
+          }
+        : 0,
+    },
+    {
+      label: "Total Semua Pengeluaran",
+      nilai: adaRinci
+        ? {
+            formula: `SUM(E${startRinciRow}:E${endRinciRow})`,
+            result: totalRinciSemua,
+          }
+        : 0,
+      utama: true,
+    },
+  ];
+
+  barisTotalRinci.forEach((b) => {
+    const row = wsExp.addRow([b.label, "", "", "", b.nilai]);
+    wsExp.mergeCells(row.number, 1, row.number, 4);
+    if (b.utama) {
+      gayaBarisTotal(row, 5, palet);
+    } else {
+      gayaBarisData(row, 5, palet, false, palet.zebra);
+      row.getCell(1).font = {
+        name: "Calibri",
+        size: 10.5,
+        bold: true,
+        color: { argb: hexKeArgb(palet.aksenGelap) },
+      };
+      row.getCell(5).font = {
+        name: "Calibri",
+        size: 10.5,
+        bold: true,
+        color: { argb: hexKeArgb(palet.aksenGelap) },
+      };
+    }
+    row.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+    row.getCell(5).numFmt = FORMAT_RUPIAH;
+    row.getCell(5).alignment = { vertical: "middle", horizontal: "right" };
+  });
+
+  aturLebarKolom(wsExp, { 1: 24, 2: 22, 3: 30, 4: 16, 5: 18 });
+  aturCetakA4(wsExp, "landscape", headerRinciRowNum, 5, false, true);
 
   // 6. Lembar Jam Ramai
   const wsJam = wb.addWorksheet("Jam Ramai");
@@ -464,22 +644,38 @@ export async function buatXlsxLaporanBulanan(
 
   // 7. Lembar Tren
   const wsTren = wb.addWorksheet("Tren");
-  const hdrTren = wsTren.addRow(["Bulan", "Omset", "HPP", "Biaya", "Laba Bersih", "Jumlah Transaksi"]);
-  gayaBarisHeader(hdrTren, 6, palet);
+  const hdrTren = wsTren.addRow([
+    "Bulan",
+    "Omset",
+    "HPP",
+    "Biaya Operasional",
+    "Di Luar Modal",
+    "Laba Bersih",
+    "Jumlah Transaksi",
+  ]);
+  gayaBarisHeader(hdrTren, 7, palet);
 
   r.tren.forEach((t, idx) => {
-    const row = wsTren.addRow([t.label, t.omset, t.hpp, t.biaya, t.labaBersih, t.jumlahTransaksi]);
-    gayaBarisData(row, 6, palet, idx % 2 === 1);
-    for (const col of [2, 3, 4, 5]) {
+    const row = wsTren.addRow([
+      t.label,
+      t.omset,
+      t.hpp,
+      t.biaya,
+      t.diLuarModal,
+      t.labaBersih,
+      t.jumlahTransaksi,
+    ]);
+    gayaBarisData(row, 7, palet, idx % 2 === 1);
+    for (const col of [2, 3, 4, 5, 6]) {
       row.getCell(col).numFmt = FORMAT_RUPIAH;
       row.getCell(col).alignment = { vertical: "middle", horizontal: "right" };
     }
-    row.getCell(6).numFmt = FORMAT_ANGKA;
-    row.getCell(6).alignment = { vertical: "middle", horizontal: "right" };
+    row.getCell(7).numFmt = FORMAT_ANGKA;
+    row.getCell(7).alignment = { vertical: "middle", horizontal: "right" };
   });
 
-  aturLebarKolom(wsTren, { 1: 14, 2: 18, 3: 18, 4: 18, 5: 18, 6: 18 });
-  aturCetakA4(wsTren, "landscape", 1, 6, true, false);
+  aturLebarKolom(wsTren, { 1: 14, 2: 18, 3: 18, 4: 20, 5: 18, 6: 18, 7: 18 });
+  aturCetakA4(wsTren, "landscape", 1, 7, true, false);
 
   wb.views = [
     {

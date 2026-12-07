@@ -1,4 +1,8 @@
-import { mengurangiUntung } from "@/lib/kategori";
+import {
+  kelompokKategori,
+  mengurangiUntung,
+  type KelompokPengeluaran,
+} from "@/lib/kategori";
 import {
   bulanLabel,
   bulanLabelSingkat,
@@ -53,6 +57,7 @@ export type RingkasanBulanan = {
     kategori: string;
     keterangan: string | null;
     nominal: number;
+    kelompok: KelompokPengeluaran;
   }[];
   menuTerjual: { nama: string; qty: number; omset: number }[];
   bulanLalu: {
@@ -67,6 +72,7 @@ export type RingkasanBulanan = {
     omset: number;
     hpp: number;
     biaya: number;
+    diLuarModal: number;
     labaBersih: number;
     jumlahTransaksi: number;
   }[];
@@ -185,6 +191,7 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     kategori: e.kategori,
     keterangan: e.keterangan,
     nominal: e.nominal,
+    kelompok: kelompokKategori(e.kategori),
   }));
 
   const menuMap: Record<string, { qty: number; omset: number }> = {};
@@ -233,12 +240,16 @@ export function buatRingkasanBulanan(input: BuatRingkasanInput): RingkasanBulana
     const mBiaya = expenses
       .filter((e) => toWita(e.tanggal).bulanKey === mk && mengurangiUntung(e.kategori))
       .reduce((s, e) => s + e.nominal, 0);
+    const mDiLuarModal = expenses
+      .filter((e) => toWita(e.tanggal).bulanKey === mk && !mengurangiUntung(e.kategori))
+      .reduce((s, e) => s + e.nominal, 0);
     return {
       bulanKey: mk,
       label: bulanLabelSingkat(mk),
       omset: mOmset,
       hpp: mHpp,
       biaya: mBiaya,
+      diLuarModal: mDiLuarModal,
       labaBersih: mOmset - mHpp - mBiaya,
       jumlahTransaksi: mOrders.length,
     };
@@ -302,6 +313,7 @@ export type RekapBulananItem = {
   hpp: number;
   labaKotor: number;
   biaya: number;
+  diLuarModal: number;
   labaBersih: number;
   marginBersih: number;
   persenOmsetDariBulanLalu: number | null;
@@ -352,6 +364,7 @@ export function buatRekapBulanan(input: BuatRekapInput): RekapBulananItem[] {
       hpp: r.hpp,
       labaKotor: r.labaKotor,
       biaya: r.biaya,
+      diLuarModal: r.diLuarModal,
       labaBersih: r.labaBersih,
       marginBersih: r.marginBersih,
       persenOmsetDariBulanLalu: r.bulanLalu ? r.bulanLalu.persenOmset : null,
