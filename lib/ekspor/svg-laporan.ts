@@ -342,11 +342,18 @@ export function buatSvgLaporanBulanan(opsi: BuatSvgLaporanOpsi): string {
   const barisRingkas = bungkusTeks(ringkas, 66, 2);
 
   const omsetTeks = formatRupiah(r.omset);
+  const hppTeks = formatRupiah(r.hpp);
+  const biayaTeks = formatRupiah(r.biaya);
   const trxTeks = formatAngkaId(r.jumlahTransaksi);
   const rataTeks = formatRupiah(r.rataPerPesanan);
-  const rataHarianTeks = `${(Number.isFinite(r.rataPesananPerHari) ? r.rataPesananPerHari : 0)
-    .toFixed(1)
-    .replace(".", ",")} pesanan/hari`;
+  const ringkasanTrxTeks =
+    r.jumlahTransaksi === 0
+      ? "0 transaksi"
+      : `${trxTeks} transaksi - rata-rata ${rataTeks} per pesanan`;
+  const diLuarModalSvg =
+    r.diLuarModal > 0
+      ? `<text x="984" y="400" text-anchor="end" font-size="15" fill="${palet.teksLembut}">${escapeXml(`Di luar modal: ${formatRupiah(r.diLuarModal)} (tidak mengurangi untung)`)}</text>`
+      : "";
 
   let trenOmsetSvg = `<text x="88" y="596" font-size="15" fill="${palet.teksLembut}">Belum ada pembanding</text>`;
   if (r.bulanLalu && r.bulanLalu.persenOmset !== null) {
@@ -409,9 +416,11 @@ export function buatSvgLaporanBulanan(opsi: BuatSvgLaporanOpsi): string {
   <rect x="64" y="216" width="952" height="244" rx="18" fill="${palet.zebra}" stroke="${palet.garis}" stroke-width="1.5" />
   <rect x="96" y="242" width="136" height="36" rx="10" fill="${statusInfo.utama}" />
   <text x="164" y="266" text-anchor="middle" font-size="18" font-weight="bold" letter-spacing="1" fill="${palet.putih}">${kesimpulan.status}</text>
+  <text x="984" y="266" text-anchor="end" font-size="15" fill="${palet.teksLembut}">${escapeXml(ringkasanTrxTeks)}</text>
   <text x="96" y="308" font-size="16" font-weight="bold" letter-spacing="1.5" fill="${palet.teksLembut}">LABA BERSIH</text>
   <text x="96" y="366" font-size="${labaUkuran}" font-weight="bold" fill="${labaWarna}">${escapeXml(labaBersihTeks)}</text>
   <text x="96" y="400" font-size="18" font-weight="bold" fill="${palet.teks}">Margin ${escapeXml(formatPersen(r.marginBersih))}</text>
+  ${diLuarModalSvg}
   ${barisRingkas
     .map(
       (line, idx) =>
@@ -426,14 +435,14 @@ export function buatSvgLaporanBulanan(opsi: BuatSvgLaporanOpsi): string {
   ${trenOmsetSvg}
 
   <rect x="388" y="480" width="304" height="140" rx="14" fill="${palet.putih}" stroke="${palet.garis}" stroke-width="1.5" />
-  <text x="412" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">TRANSAKSI</text>
-  <text x="412" y="556" font-size="${ukuranAngkaKartu(trxTeks)}" font-weight="bold" fill="${palet.aksenGelap}">${escapeXml(trxTeks)}</text>
-  <text x="412" y="596" font-size="15" fill="${palet.teksLembut}">Pesanan lunas</text>
+  <text x="412" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">MODAL BARANG</text>
+  <text x="412" y="556" font-size="${ukuranAngkaKartu(hppTeks)}" font-weight="bold" fill="${palet.aksenGelap}">${escapeXml(hppTeks)}</text>
+  <text x="412" y="596" font-size="15" fill="${palet.teksLembut}">HPP barang terjual</text>
 
   <rect x="712" y="480" width="304" height="140" rx="14" fill="${palet.putih}" stroke="${palet.garis}" stroke-width="1.5" />
-  <text x="736" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">RATA-RATA / PESANAN</text>
-  <text x="736" y="556" font-size="${ukuranAngkaKartu(rataTeks)}" font-weight="bold" fill="${palet.aksenGelap}">${escapeXml(rataTeks)}</text>
-  <text x="736" y="596" font-size="15" fill="${palet.teksLembut}">${escapeXml(rataHarianTeks)}</text>
+  <text x="736" y="512" font-size="15" font-weight="bold" letter-spacing="1" fill="${palet.teksLembut}">BIAYA OPERASIONAL</text>
+  <text x="736" y="556" font-size="${ukuranAngkaKartu(biayaTeks)}" font-weight="bold" fill="${palet.aksenGelap}">${escapeXml(biayaTeks)}</text>
+  <text x="736" y="596" font-size="15" fill="${palet.teksLembut}">Pengeluaran operasional</text>
 
   <!-- d. Kartu Omset Harian -->
   <rect x="64" y="640" width="952" height="290" rx="16" fill="${palet.putih}" stroke="${palet.garis}" stroke-width="1.5" />
