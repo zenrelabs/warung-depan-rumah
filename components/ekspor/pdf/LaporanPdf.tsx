@@ -194,6 +194,17 @@ export default function LaporanPdf({
 
   const adaHalaman2 = r.pengeluaranRinci.length > 10;
 
+  let totalRinciOperasional = 0;
+  let totalRinciDiLuarModal = 0;
+  for (const item of r.pengeluaranRinci) {
+    if (item.kelompok === "di_luar_modal") {
+      totalRinciDiLuarModal += item.nominal;
+    } else {
+      totalRinciOperasional += item.nominal;
+    }
+  }
+  const totalRinciSemua = totalRinciOperasional + totalRinciDiLuarModal;
+
   const styles = StyleSheet.create({
     page: {
       paddingTop: 26,
@@ -651,6 +662,12 @@ export default function LaporanPdf({
               <Text style={styles.tabelLabel}>Total Item Pengeluaran</Text>
               <Text style={styles.tabelNilai}>{`${r.pengeluaranRinci.length} item`}</Text>
             </View>
+            {r.diLuarModal > 0 && (
+              <View style={styles.tabelRow}>
+                <Text style={styles.tabelLabel}>Di Luar Modal (info)</Text>
+                <Text style={styles.tabelNilai}>{formatRupiah(r.diLuarModal)}</Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -720,7 +737,7 @@ export default function LaporanPdf({
           </View>
 
           <View style={styles.panelKecil}>
-            <Text style={styles.panelJudul}>Pengeluaran / Kategori</Text>
+            <Text style={styles.panelJudul}>Biaya Operasional / Kategori</Text>
             <DonutPdf
               segments={segmenPengeluaran}
               size={66}
@@ -730,7 +747,7 @@ export default function LaporanPdf({
               textColor={palet.teks}
               mutedColor={palet.teksLembut}
               emptyColor={palet.garis}
-              emptyText="Tidak ada pengeluaran"
+              emptyText="Tidak ada biaya operasional"
             />
           </View>
         </View>
@@ -774,60 +791,115 @@ export default function LaporanPdf({
             </Text>
           </View>
 
-          {r.pengeluaranRinci.map((item, idx) => (
-            <View
-              key={`exp-${idx}`}
-              style={[
-                styles.tabelExpRow,
-                { backgroundColor: idx % 2 === 1 ? palet.zebra : palet.putih },
-              ]}
-              wrap={false}
-            >
-              <Text style={{ width: "16%", fontSize: 7.5, color: palet.teks }}>
-                {formatTanggalPendekWita(item.tanggal)}
-              </Text>
-              <Text style={{ width: "24%", fontSize: 7.5, color: palet.teks }}>
-                {potongTeks(item.kategori, 22) || "-"}
-              </Text>
-              <Text style={{ width: "40%", fontSize: 7.5, color: palet.teksLembut }}>
-                {potongTeks(item.keterangan, 42) || "-"}
+          {r.pengeluaranRinci.map((item, idx) => {
+            const kategoriDasar = potongTeks(item.kategori, 22) || "-";
+            const kategoriTampil =
+              item.kelompok === "di_luar_modal"
+                ? `${kategoriDasar} (di luar modal)`
+                : kategoriDasar;
+            return (
+              <View
+                key={`exp-${idx}`}
+                style={[
+                  styles.tabelExpRow,
+                  { backgroundColor: idx % 2 === 1 ? palet.zebra : palet.putih },
+                ]}
+                wrap={false}
+              >
+                <Text style={{ width: "16%", fontSize: 7.5, color: palet.teks }}>
+                  {formatTanggalPendekWita(item.tanggal)}
+                </Text>
+                <Text style={{ width: "24%", fontSize: 7.5, color: palet.teks }}>
+                  {kategoriTampil}
+                </Text>
+                <Text style={{ width: "40%", fontSize: 7.5, color: palet.teksLembut }}>
+                  {potongTeks(item.keterangan, 42) || "-"}
+                </Text>
+                <Text
+                  style={{
+                    width: "20%",
+                    fontSize: 7.5,
+                    color: palet.teks,
+                    textAlign: "right",
+                    fontFamily: "Helvetica-Bold",
+                  }}
+                >
+                  {formatRupiah(item.nominal)}
+                </Text>
+              </View>
+            );
+          })}
+
+          <View wrap={false}>
+            <View style={styles.tabelExpTotal}>
+              <Text
+                style={{
+                  width: "80%",
+                  fontSize: 8,
+                  fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                }}
+              >
+                Total Biaya Operasional
               </Text>
               <Text
                 style={{
                   width: "20%",
-                  fontSize: 7.5,
-                  color: palet.teks,
-                  textAlign: "right",
+                  fontSize: 8,
                   fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                  textAlign: "right",
                 }}
               >
-                {formatRupiah(item.nominal)}
+                {formatRupiah(totalRinciOperasional)}
               </Text>
             </View>
-          ))}
-
-          <View style={styles.tabelExpTotal} wrap={false}>
-            <Text
-              style={{
-                width: "80%",
-                fontSize: 8,
-                fontFamily: "Helvetica-Bold",
-                color: palet.aksenGelap,
-              }}
-            >
-              Total Pengeluaran
-            </Text>
-            <Text
-              style={{
-                width: "20%",
-                fontSize: 8,
-                fontFamily: "Helvetica-Bold",
-                color: palet.aksenGelap,
-                textAlign: "right",
-              }}
-            >
-              {formatRupiah(r.biaya)}
-            </Text>
+            <View style={styles.tabelExpTotal}>
+              <Text
+                style={{
+                  width: "80%",
+                  fontSize: 8,
+                  fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                }}
+              >
+                Total Di Luar Modal
+              </Text>
+              <Text
+                style={{
+                  width: "20%",
+                  fontSize: 8,
+                  fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                  textAlign: "right",
+                }}
+              >
+                {formatRupiah(totalRinciDiLuarModal)}
+              </Text>
+            </View>
+            <View style={styles.tabelExpTotal}>
+              <Text
+                style={{
+                  width: "80%",
+                  fontSize: 8,
+                  fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                }}
+              >
+                Total Semua Pengeluaran
+              </Text>
+              <Text
+                style={{
+                  width: "20%",
+                  fontSize: 8,
+                  fontFamily: "Helvetica-Bold",
+                  color: palet.aksenGelap,
+                  textAlign: "right",
+                }}
+              >
+                {formatRupiah(totalRinciSemua)}
+              </Text>
+            </View>
           </View>
 
           {footerBlock}
