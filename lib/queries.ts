@@ -425,6 +425,16 @@ export async function getOrders(): Promise<Order[]> {
   return allOrders;
 }
 
+export async function getJumlahPesananDiproses(): Promise<number> {
+  const supabase = createBrowserClient();
+  const { count, error } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "Diproses");
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function getOrdersByIds(ids: string[]): Promise<Order[]> {
   const numericIds = ids
     .filter((id) => /^\d+$/.test(id))

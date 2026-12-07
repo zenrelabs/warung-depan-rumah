@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { getMyProfile, getSettings, getOrders } from "@/lib/queries";
+import { getMyProfile, getSettings, getJumlahPesananDiproses } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/client";
 import AdminDrawer from "@/components/AdminDrawer";
 import type { AdminProfile } from "@/lib/types";
@@ -33,9 +33,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isLoginPage = pathname === "/admin/login";
 
   function refreshPendingCount() {
-    getOrders().then((orders) => {
-      setPendingOrdersCount(orders.filter((o) => o.status === "Diproses").length);
-    });
+    getJumlahPesananDiproses()
+      .then((jumlah) => setPendingOrdersCount(jumlah))
+      .catch((err) => console.error("Gagal memuat jumlah pesanan diproses:", err));
   }
 
   useEffect(() => {
